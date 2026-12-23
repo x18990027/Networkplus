@@ -1,10 +1,10 @@
 # Network++ · Chrome DevTools Network 增强插件
 
-**Networkplus** is a Chrome DevTools extension for Fetch/XHR inspection, side-by-side JSON viewing, API error detection and optional Spring Boot navigation in IntelliJ IDEA.
+**Networkplus** is a Chrome DevTools extension for Fetch/XHR inspection and replay, side-by-side JSON viewing, API error detection and optional Spring Boot navigation in IntelliJ IDEA.
 
-面向前后端联调的 Chrome 接口调试工具。**左侧看状态和耗时，右侧并排看请求与响应，点一下就能复制。** 即使 HTTP 返回 200，业务异常也能在列表中标红。
+面向前后端联调的 Chrome 接口调试工具。**左侧看状态和耗时，右侧并排看请求与响应，点一下就能复制。选中一条请求就能修改参数并重发，在列表中查看新响应。** 即使 HTTP 返回 200，业务异常也能在列表中标红。
 
-[下载发布版](https://github.com/x18990027/Networkplus/releases/latest) · [图文安装教程](#图文安装教程) · [主题设置](#主题设置) · [跳转到 IDEA](#跳转到-idea) · [常见问题](#常见问题)
+[下载发布版](https://github.com/x18990027/Networkplus/releases/latest) · [图文安装教程](#图文安装教程) · [编辑并重发](#编辑并重发) · [主题设置](#主题设置) · [跳转到 IDEA](#跳转到-idea) · [常见问题](#常见问题)
 
 ![示例请求返回 HTTP 200，但库存不足导致业务码为 409。左侧标红，右侧并排对照请求与响应。](https://raw.githubusercontent.com/x18990027/Networkplus/main/docs/panel.png)
 
@@ -27,6 +27,7 @@ JSON 报文中的长整型 ID 按原文显示和复制，避免末尾数字因 J
 | 排查时遇到的问题 | Network++ 的用法 |
 | --- | --- |
 | HTTP 请求成功了，页面却提示失败 | 按项目配置业务成功条件，失败请求直接标红，支持嵌套字段和缺字段检查 |
+| 想换个参数验证结果 | 点击「编辑并重发」，修改查询参数、JSON 或表单内容，再查看新记录 |
 | 核对参数时反复切换 Payload 和 Response | 左右对照请求与响应 JSON，按需展开请求头、响应头、Cookie 和 URL 参数 |
 | 复制一条路径或某个字段值要反复选中 | 单击请求复制路径，点击字段复制值，点击「复制全部」复制完整报文 |
 | 多个本地服务共用 localhost | 按主机、端口、路径前后缀和接口映射区分项目，支持停用、排序和保存个人预设 |
@@ -72,6 +73,22 @@ Networkplus/          ← 在这里点击「选择文件夹」
 ![Network++ 请求列表、接口耗时、请求 JSON 和响应 JSON](docs/panel.png)
 
 左侧出现请求就说明捕获成功。单击请求行，右侧会显示详情，接口路径也会复制到剪贴板。试着点击 JSON 字段，再粘贴到文本编辑器里检查结果。
+
+## 编辑并重发
+
+例如，想验证商品列表的第二页，可以直接修改已捕获的分页请求。
+
+1. 在「请求记录」中选中 `GET /api/products?page=1&size=20`，点击详情顶部的 **编辑并重发**。
+2. 将查询参数改为 `page=2&size=20`，省略开头的 `?`。请求方法、域名和路径保持不变。点击「还原」可恢复原始参数。
+3. 点击 **发送请求**。面板会清除筛选并返回请求列表。选中新记录查看第二页的响应，原记录仍可查看。
+
+有请求体时，还可以编辑 JSON 或普通表单（如 `name=Alice&count=2`）。插件会校验 JSON 格式，并按编辑后的文本发送，避免长整型 ID 丢失精度。
+
+**重发会真实调用接口。** 下单、付款、删除等操作可能重复生效。发起请求后，请以新记录中的响应确认结果。
+
+- 仅在可信页面使用。请求通过当前页面的 fetch 发起，页面脚本可见请求内容。复用捕获的业务请求头，签名和令牌不会自动更新。Cookie 由浏览器管理，跨域仅在捕获到 Cookie 头时启用凭据。
+- 使用原 Origin、Referer 或接口来源核对当前顶层页面。跨域策略、页面安全策略或来源不匹配可能导致失败。重发不跟随重定向。若没有新记录，请先检查浏览器控制台和服务端状态再决定是否重试。
+- 暂不支持文件上传、二进制、压缩请求体或已知缺失的请求体。
 
 ## 主题设置
 

@@ -29,6 +29,7 @@
       <div class="request-tools">
         <div id="routes"></div>
         <div id="field-tabs"></div>
+        <button id="edit-request">编辑并重发</button>
       </div>
       <div id="fields" hidden></div>
     </div>
@@ -117,4 +118,13 @@
 </template>
 <script src="settings.js"></script>
 <script src="panel.js"></script>
+<dialog id="replay" aria-labelledby="replay-title">
+  <div class="config-bar"><strong id="replay-title">编辑并重发</strong><button id="replay-close" aria-label="关闭">×</button></div>
+  <p id="replay-target"></p>
+  <label>查询参数（不含 ?）<textarea id="replay-query" rows="2" spellcheck="false"></textarea></label>
+  <label id="replay-body-label">请求体 <small id="replay-type"></small><textarea id="replay-body" rows="9" spellcheck="false"></textarea></label>
+  <p>使用当前页面的登录状态和原请求头，可能重复提交或修改数据。请确认目标和参数。</p>
+  <div class="config-bar"><span id="replay-status" role="status"></span><button id="replay-reset">还原</button><button id="replay-send">发送请求</button></div>
+</dialog>
+<script src="replay.js"></script>
 </html>

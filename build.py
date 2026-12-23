@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory() as tmp:
     setup = pkg / 'setup'
     native.mkdir(parents=True)
     setup.mkdir()
-    for name in 'manifest.json devtools.html devtools.js panel.html panel.js theme.js panel.css network.js payload.js routes.js settings.js README.md LICENSE'.split():
+    for name in 'manifest.json devtools.html devtools.js panel.html panel.js replay.js theme.js panel.css network.js payload.js routes.js settings.js README.md LICENSE'.split():
         shutil.copy(root/name, pkg/name)
     run('javac','--release','11','-encoding','UTF-8','-d',tmp,'native/RouteIndex.java')
     run(sys.executable,'-m','PyInstaller','--onefile','--clean','--name','networkpp',
