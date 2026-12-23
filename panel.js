@@ -188,7 +188,14 @@ function listButton(item, label, hint, onDoubleClick) {
     const known = Number.isFinite(ms) && ms >= 0;
     duration.textContent = !known ? "—" : ms >= 1000 ? (ms / 1000).toFixed(2) + " s"
       : ms > 0 && ms < 1 ? "<1 ms" : Math.round(ms) + " ms";
-    hint += known ? "\n总耗时 " + ms.toFixed(1) + " ms" : "\n总耗时未知";
+    if (known) {
+      const [level, range] = ms < 300 ? ["fast", "低于 300 ms"]
+        : ms < 1000 ? ["moderate", "300 ms 至不足 1 s"] : ["slow", "至少 1 s"];
+      duration.dataset.speed = level;
+      // 平方根缩放使短请求也能看清，超过 2 秒显示满格。
+      duration.style.setProperty("--elapsed", Math.min(1, Math.sqrt(ms / 2000)));
+      hint += "\n总耗时 " + ms.toFixed(1) + " ms（" + range + "，含等待和下载）";
+    } else hint += "\n总耗时未知";
     button.replaceChildren(info, duration);
   } else {
     button.textContent = label;

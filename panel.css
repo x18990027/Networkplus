@@ -223,7 +223,19 @@ header,h2 { background:var(--surface); }
   display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; align-items:baseline;
 }
 #requests .request-label { min-width:0; white-space:normal; overflow-wrap:anywhere; }
-#requests .request-time { font:11px system-ui; font-variant-numeric:tabular-nums; white-space:nowrap; opacity:.85; }
+#requests .request-time {
+  position:relative; min-width:48px; text-align:right; white-space:nowrap;
+  font:12px system-ui; font-variant-numeric:tabular-nums; color:GrayText;
+}
+.request-time[data-speed=fast] { --speed:light-dark(#087354,#60dbb1); }
+.request-time[data-speed=moderate] { --speed:light-dark(#995200,#ffc065); }
+.request-time[data-speed=slow] { --speed:light-dark(#bd3026,#ff918c); }
+#requests .request-time[data-speed] { color:var(--speed); }
+#requests .failed .request-time[data-speed] { color:light-dark(#382f30,#f7ecec); }
+.request-time[data-speed]::after {
+  content:""; position:absolute; inset:auto 0 -4px; height:2px;
+  background:var(--speed); transform:scaleX(var(--elapsed)); transform-origin:right;
+}
 #requests button > span { pointer-events:none; }
 
 #theme-button { font-size:16px; line-height:18px; text-align:center; min-width:28px; }
