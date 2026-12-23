@@ -13,7 +13,7 @@ if [ -f "$manifest" ]; then
     fi
     rm -f "$runtime/host.py" "$runtime/config.json" "$runtime/RouteIndex.class"
     rmdir "$runtime" 2>/dev/null || true
-  elif [ "$registered" != "$PWD/native/networkpp" ] && [ "$registered" != "$PWD/native/host.py" ] && [ ! "$registered" -ef "$PWD/native/host.py" ]; then
+  elif [ ! "$registered" -ef "$PWD/native/networkpp" ] && [ "$registered" != "$PWD/native/host.py" ] && [ ! "$registered" -ef "$PWD/native/host.py" ]; then
     echo "Chrome 注册的是另一份插件，未更改。请使用对应目录的卸载脚本。"
     exit 1
   fi
