@@ -8,6 +8,7 @@ let book = readBook(), duplicates = new WeakMap(), baseline = null;
 const menu = document.querySelector("#action-menu");
 const inspector = document.querySelector("#inspector");
 const contentBox = document.querySelector("#inspect-content");
+const compareBar = document.querySelector("#compare-state");
 const stateBar = document.querySelector("#search-state");
 let scanState, scanTimer, renderTimer, compareId = 0;
 
@@ -25,14 +26,44 @@ function action(text,fn) {
   };
   return button;
 }
-function inspectPanel(title) {
+let diffWorker;
+function stopComparison() {
   compareId++;
+  diffWorker?.terminate();
+  diffWorker = null;
+}
+function inspectPanel(title) {
+  stopComparison();
   document.querySelector("#inspect-title").textContent = title;
   contentBox.replaceChildren();
   if (!inspector.open) inspector.showModal();
   inspector.scrollTop = 0;
 }
 document.querySelector("#inspect-close").onclick = () => inspector.close();
+inspector.addEventListener("close",()=>{
+  if (inspector.open) return;
+  stopComparison();
+  contentBox.replaceChildren();
+});
+
+// Chrome 较老版本没有 closedby，按下和松开都在遮罩上才关闭，避免拖选文字时误关。
+if (!("closedBy" in inspector)) {
+  for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+    let outside = false;
+    const onBackdrop = e=>{
+      const rect = dialog.getBoundingClientRect();
+      return e.target === dialog && (e.clientX < rect.left || e.clientX > rect.right ||
+        e.clientY < rect.top || e.clientY > rect.bottom);
+    };
+    dialog.addEventListener("pointerdown",e=>{
+      outside = e.button === 0 && onBackdrop(e) && !document.querySelector(":popover-open");
+    });
+    dialog.addEventListener("click",e=>{
+      if (outside && onBackdrop(e)) dialog.close();
+      outside = false;
+    });
+  }
+}
 function inspectValue(title,raw) {
   inspectPanel(title);
   const pre = element("pre");
@@ -111,13 +142,20 @@ function openBook() {
   }
 }
 document.querySelector("#library").onclick = openBook;
+function setBaseline(item) {
+  baseline = item;
+  render();
+}
+compareBar.lastElementChild.onclick = ()=>setBaseline(null);
+
 function requestMenu(event,item) {
   event.preventDefault();
   const key = endpoint(item.request), mark = book.get(key);
   const items = [
     action(mark?.star ? "取消收藏" : "收藏接口",()=>saveMark(key,{star:!mark?.star})),
     action("编辑备注",()=>editNote(key,false)),
-    action("设为对比基准",()=>{baseline=item; render();})
+    baseline === item ? action("取消对比",()=>setBaseline(null)) :
+      action(baseline ? "更换对比基准" : "设为对比基准",()=>setBaseline(item))
   ];
   if (baseline && baseline !== item) items.unshift(action("与基准对比",()=>compareEntries(baseline,item)));
   const previous = entries.slice(0,entries.indexOf(item)).findLast(e=>endpoint(e.request)===key);
@@ -143,17 +181,52 @@ function compareRows(title,rows) {
   const head = table.createTHead().insertRow();
   for (const label of ["字段","基准","本次"]) head.append(element("th",label));
   const body = table.createTBody();
-  for (const cells of rows) {
-    const row = body.insertRow();
-    for (const value of cells) {
-      const td = row.insertCell();
-      td.textContent = value ?? "不存在";
-      if (value === undefined) td.className = "absent";
+  let offset = 0;
+  const more = action("继续显示",appendPage);
+  function appendPage() {
+    const end = Math.min(offset+100,rows.length);
+    for (;offset<end;offset++) {
+      const cells = rows[offset];
+      const row = body.insertRow();
+      for (const value of cells) {
+        const td = row.insertCell();
+        td.textContent = value ?? "不存在";
+        if (value === undefined) td.className = "absent";
+      }
     }
+    more.hidden = offset === rows.length;
+    more.textContent = "继续显示（剩余 "+(rows.length-offset)+" 处）";
   }
-  contentBox.append(table);
+  appendPage();
+  contentBox.append(table,more);
 }
-async function compareEntries(a,b) {
+function comparePayload(title,left,right,id,next) {
+  if (!inspector.open || compareId !== id) return;
+  if (left.length+right.length < 128000) {
+    compareRows(title,diffFields(left,right));
+    next?.();
+    return;
+  }
+  const loading = element("p","正在对比"+title+"…");
+  contentBox.append(loading);
+  function finish(rows) {
+    if (compareId !== id || !inspector.open) return;
+    diffWorker?.terminate();
+    diffWorker = null;
+    loading.remove();
+    if (rows) compareRows(title,rows);
+    else contentBox.append(element("p",title+"对比失败，请检查报文大小"));
+    next?.();
+  }
+  try {
+    diffWorker = new Worker("insights.js");
+    diffWorker.onmessage = event=>finish(event.data);
+    diffWorker.onerror = ()=>finish(null);
+    diffWorker.postMessage([left,right]);
+  } catch { finish(null); }
+}
+function compareEntries(a,b) {
+  if (baseline) setBaseline(null);
   inspectPanel("请求对比");
   const id = compareId;
   for (const [label,item] of [["基准",a],["本次",b]]) {
@@ -163,14 +236,15 @@ async function compareEntries(a,b) {
     耗时毫秒:item.time,查询参数:JSON.parse(requestPayload({url:item.request.url}) || "{}")});
   compareRows("概览",diffFields(summary(a),summary(b)));
   const body = item=>item.request.postData ? requestPayload(item.request) : "";
-  compareRows("请求体",diffFields(body(a),body(b)));
-  const loading = element("p","正在读取响应…");
-  contentBox.append(loading);
-  const [left,right] = await Promise.all([responseRaw(a),responseRaw(b)]);
-  if (id !== compareId) return;
-  if (left == null || right == null) { loading.textContent = "响应为二进制或未能读取，无法对比响应"; return; }
-  loading.remove();
-  compareRows("响应体",diffFields(left,right));
+  comparePayload("请求体",body(a),body(b),id,async ()=>{
+    const loading = element("p","正在读取响应…");
+    contentBox.append(loading);
+    const [left,right] = await Promise.all([responseRaw(a),responseRaw(b)]);
+    if (!inspector.open || id !== compareId) return;
+    if (left == null || right == null) { loading.textContent = "响应为二进制或未能读取，无法对比响应"; return; }
+    loading.remove();
+    comparePayload("响应体",left,right,id);
+  });
 }
 
 function locationHits(req,needle) {
@@ -241,7 +315,11 @@ async function scanEntry(state,item) {
 }
 function updateStateBar(count) {
   const hints = [];
-  if (baseline) hints.push("基准 "+endpoint(baseline.request)+" · 右键另一条对比");
+  compareBar.hidden = !baseline;
+  if (baseline) {
+    compareBar.firstElementChild.textContent = "点另一条对比 · "+new URL(baseline.request.url).pathname;
+    compareBar.title = "基准 "+endpoint(baseline.request)+"，再次点击基准可取消";
+  }
   if (scanState && !directory) {
     const busy = scanState.running || scanState.queue.length || entries.some(e=>!scanState.seen.has(e));
     hints.push((scanState.exact ? "追踪" : "命中")+" "+count+" 条"+(busy?" · 搜索中…":"")+
@@ -251,10 +329,25 @@ function updateStateBar(count) {
   stateBar.firstElementChild.textContent = hints.join(" ｜ ");
 }
 stateBar.lastElementChild.onclick = ()=>{
-  baseline = null;
   filter.value = "";
   startScan();
 };
+document.addEventListener("keydown",e=>{
+  if (e.key !== "Escape" || e.isComposing || e.defaultPrevented) return;
+  // 最上层先退出，一次 Esc 只处理一层。
+  const popover = document.querySelector(":popover-open");
+  const dialog = document.querySelector("dialog[open]");
+  if (!popover && !dialog && !baseline && !filter.value && !scanState && !activeField && !selected) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.repeat) return;
+  if (popover) popover.hidePopover();
+  else if (dialog) dialog.close();
+  else if (baseline) setBaseline(null);
+  else if (filter.value || scanState) stateBar.lastElementChild.click();
+  else if (activeField) { activeField = ""; showFields(); }
+  else { clearSelection(); render(); }
+},true);
 document.addEventListener("keydown",e=>{
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="f" && !document.querySelector("dialog[open]")) {
     e.preventDefault();

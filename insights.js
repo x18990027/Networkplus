@@ -82,3 +82,8 @@ function findValues(raw,needle) {
   }
   return paths;
 }
+
+// 大报文在独立线程计算，面板可以随时终止本次对比。
+if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
+  self.onmessage = ({data})=>self.postMessage(diffFields(data[0],data[1]));
+}

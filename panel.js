@@ -157,6 +157,7 @@ let rows = [], lookup, port;
 const matchesFor = entry => identify(entry.request, lookup);
 
 function viewDirectory(enabled) {
+  if (enabled) baseline = null;
   directory = enabled;
   recent.setAttribute("aria-pressed", String(!enabled));
   catalog.setAttribute("aria-pressed", String(enabled));
@@ -181,6 +182,11 @@ function listButton(item, label, hint, onDoubleClick) {
     if (item.request) button.oncontextmenu = e=>requestMenu(e,item);
     if (item.request) button.onclick = event => {
       if (event.detail >= 2) return;
+      if (baseline) {
+        if (baseline === item) setBaseline(null);
+        else compareEntries(baseline,item);
+        return;
+      }
       select(item);
       copyValue(new URL(item.request.url).pathname, "已复制接口路径");
     };
@@ -202,6 +208,7 @@ function listButton(item, label, hint, onDoubleClick) {
     if (duplicate > 1) hint += "\n1 秒内方法、地址和请求体相同";
     hint += "\n右键收藏、备注或对比";
     button.classList.toggle("baseline",baseline === item);
+    if (baseline) hint = (baseline === item ? "点击取消对比" : "点击与基准对比")+"\n"+hint;
     const duration = document.createElement("span");
     duration.className = "request-time";
     const ms = item.time;

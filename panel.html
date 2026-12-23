@@ -21,7 +21,10 @@
         </svg>
       </button>
       <button id="library" title="收藏与备注" aria-label="收藏与备注">☆</button><button id="recent" aria-pressed="true">请求记录</button><button id="catalog" aria-pressed="false">接口目录</button></div>
-    <div id="search-state" hidden><span role="status"></span><button aria-label="退出筛选">×</button></div>
+    <div id="compare-state" hidden>
+      <span role="status"></span><button title="取消对比 (Esc)">取消对比</button>
+    </div>
+    <div id="search-state" hidden><span role="status"></span><button aria-label="退出筛选">清除筛选</button></div>
     <div id="requests" aria-label="请求列表"></div>
   </aside>
   <section>
@@ -68,7 +71,7 @@
 <output id="notice"></output>
 <script src="payload.js"></script>
 <script src="network.js"></script>
-<dialog id="installer" aria-labelledby="setup-title">
+<dialog closedby="any" id="installer" aria-labelledby="setup-title">
   <div class="config-bar"><strong id="setup-title">安装 IDEA 连接器</strong><button id="setup-close" aria-label="关闭">×</button></div>
   <p id="setup-platform"></p>
   <div id="setup-steps">
@@ -79,7 +82,7 @@
   </div>
   <output id="setup-result" role="status"></output>
 </dialog>
-<dialog id="config">
+<dialog closedby="any" id="config">
   <form id="config-form">
     <div class="config-bar"><strong>项目配置</strong><small id="backup-status" role="status"></small><button type="button" popovertarget="guide" aria-label="配置说明" title="配置说明">?</button><button type="button" id="add-project">＋ 添加项目</button></div>
     <div id="project-list"></div>
@@ -128,14 +131,14 @@
 </template>
 <script src="settings.js"></script>
 <div id="action-menu" popover></div>
-<dialog id="inspector">
+<dialog closedby="any" id="inspector">
   <div class="config-bar"><strong id="inspect-title"></strong><button id="inspect-close" aria-label="关闭">×</button></div>
   <div id="inspect-content"></div>
 </dialog>
 <script src="insights.js"></script>
 <script src="tools.js"></script>
 <script src="panel.js"></script>
-<dialog id="replay" aria-labelledby="replay-title">
+<dialog closedby="any" id="replay" aria-labelledby="replay-title">
   <div class="config-bar"><strong id="replay-title">编辑并重发</strong><button id="replay-close" aria-label="关闭">×</button></div>
   <p id="replay-target"></p>
   <div class="replay-grid">
