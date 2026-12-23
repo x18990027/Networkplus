@@ -18,6 +18,10 @@ Chrome DevTools 里的轻量接口调试工具。并排看请求和响应，点�
 
 > 重发会真实调用接口。下单、付款、删除等操作请避免重复提交。
 
+## 查找与对比
+
+搜索框可查接口、备注、请求和响应。右键字段值可追踪它出现在哪些请求里，右键请求可收藏、备注或对比。列表自动提示疑似重复调用。[查看操作示例](docs/guide.md#查找与对比)
+
 ## 快速上手
 
 1. [下载并解压](https://github.com/x18990027/Networkplus/releases/latest)。要体验图中的重发功能，请使用 [main 分支源码](https://github.com/x18990027/Networkplus/archive/refs/heads/main.zip)。

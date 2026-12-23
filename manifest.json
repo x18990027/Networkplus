@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Network++",
   "version": "1.2.0",
-  "description": "按后端项目查看请求头、参数和 JSON，双击请求在 IDEA 中打开 Controller。",
+  "description": "搜索、对比和重发 Fetch/XHR 请求，追踪 JSON 字段、识别重复调用。可选 IDEA 源码定位。",
   "devtools_page": "devtools.html",
   "permissions": [
     "storage",

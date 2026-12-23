@@ -92,6 +92,7 @@ function select(entry) {
   decodeStatus.textContent = "正在读取报文…";
   const rawRequest = requestPayload(entry.request);
   display(requestBody, rawRequest, parseJson(rawRequest));
+  highlightValues(requestBody);
   if (!rawRequest) requestBody.textContent = entry.request.method + " 无请求体或查询参数";
   responseBody.textContent = "正在读取…";
   const kind = responseKind(entry);
@@ -127,6 +128,7 @@ async function loadSelected(entry, currentRevision) {
   }
   const raw = responseText(result.text, result.encoding);
   display(responseBody, raw, parseJson(raw));
+  highlightValues(responseBody);
   decodeStatus.textContent = "";
   if (currentRevision === revision && entry.response.status >= 200 && entry.response.status < 300) {
     const error = businessError(matchesFor(entry).project, parseJson(responseBody.textContent));
@@ -159,7 +161,7 @@ function viewDirectory(enabled) {
   recent.setAttribute("aria-pressed", String(!enabled));
   catalog.setAttribute("aria-pressed", String(enabled));
   list.scrollTop = 0;
-  render();
+  startScan();
 }
 recent.onclick = () => viewDirectory(false);
 catalog.onclick = () => viewDirectory(true);
@@ -176,6 +178,7 @@ function listButton(item, label, hint, onDoubleClick) {
         onDoubleClick();
       }
     });
+    if (item.request) button.oncontextmenu = e=>requestMenu(e,item);
     if (item.request) button.onclick = event => {
       if (event.detail >= 2) return;
       select(item);
@@ -186,7 +189,19 @@ function listButton(item, label, hint, onDoubleClick) {
   if (item.request) {
     const info = document.createElement("span");
     info.className = "request-label";
-    info.textContent = label;
+    const mark = book.get(endpoint(item.request));
+    const duplicate = duplicates.get(item)?.count || 0;
+    const hits = scanState?.hits.get(item);
+    info.textContent = (mark?.star ? "★ " : "") + label;
+    const notes = [mark?.note, duplicate > 1 ? "疑似重复 ×"+duplicate : "",hits?.slice(0,3).join(" · ")].filter(Boolean);
+    if (notes.length) info.append(element("small",notes.join(" · "),"request-notes"));
+    if (scanState?.exact && hits?.length) {
+      info.prepend(new Date(item.startedDateTime).toLocaleTimeString("zh-CN",{hour12:false})+" ");
+      hint += "\n"+hits.join("\n");
+    }
+    if (duplicate > 1) hint += "\n1 秒内方法、地址和请求体相同";
+    hint += "\n右键收藏、备注或对比";
+    button.classList.toggle("baseline",baseline === item);
     const duration = document.createElement("span");
     duration.className = "request-time";
     const ms = item.time;
@@ -223,8 +238,11 @@ function render() {
     if (owner && project !== owner) continue;
     const path = directory ? item.path : new URL(item.request.url).pathname;
     const label = directory ? [item.verb || "ANY", path] : [item.response.status, item.request.method, path];
-    if (keyword && ![...label, ...matches.map(r => r.method + " " + r.title)]
-        .join(" ").toLowerCase().includes(keyword)) continue;
+    const hits = !directory && scanState?.hits.get(item)?.length;
+    if (!directory && scanState?.exact) {
+      if (!hits) continue;
+    } else if (keyword && !hits && ![...label, directory ? "" : book.get(endpoint(item.request))?.note,
+        ...matches.map(r => r.method + " " + r.title)].join(" ").toLowerCase().includes(keyword)) continue;
     const hint = matches.map(r => [r.project, r.module, r.method + ":" + r.line, r.title].filter(Boolean).join(" · ")).join("\n");
     const button = listButton(item, label.join(" "), path + "\n" + (hint || "未匹配到接口"),
       item.request ? () => openEntry(item) : () => openRoute(item));
@@ -254,9 +272,10 @@ function render() {
     fragment.append(directory && !lookup ? (port ? "等待本机接口索引…" : setupHint) : "暂无匹配记录");
   }
   list.replaceChildren(fragment);
+  updateStateBar(count);
 }
 
-filter.addEventListener("input", render);
+filter.addEventListener("input", ()=>startScan());
 function clearSelection() {
   ++revision;
   selected = undefined;
@@ -269,6 +288,8 @@ function clearSelection() {
 document.querySelector("#clear").addEventListener("click", () => {
   pendingChecks.clear();
   entries.length = 0;
+  baseline = null;
+  menu.hidePopover();
   filter.value = "";
   clearSelection();
   viewDirectory(false);
@@ -278,6 +299,9 @@ function receiveApiRequests(batch) {
   const previousOwner = directory && activeProject();
   const atBottom = list.scrollHeight - list.clientHeight - list.scrollTop <= 3;
   for (const old of appendByStartTime(entries, batch)) pendingChecks.delete(old);
+  duplicates = duplicateCounts(entries);
+  if (baseline && !entries.includes(baseline)) baseline = null;
+  if (scanState) queueScan();
   checkFailures(batch);
   if (!directory || previousOwner !== activeProject()) render();
   if (!directory && atBottom) list.scrollTop = list.scrollHeight;

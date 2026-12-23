@@ -6,7 +6,7 @@
 <main>
   <aside>
     <header>
-      <input id="filter" type="search" aria-label="筛选 URL" placeholder="搜索接口">
+      <input id="filter" type="search" aria-label="搜索接口、备注、请求和响应" placeholder="搜索接口或内容">
       <button id="theme-button" popovertarget="theme-picker" title="切换主题" aria-label="切换主题">◐</button>
       <button id="settings" title="项目配置" aria-label="项目配置">⚙</button>
       <button id="setup" hidden title="安装 IDEA 连接器">安装助手</button>
@@ -20,7 +20,8 @@
           <path d="M4.7 4.7 15.3 15.3"/>
         </svg>
       </button>
-      <button id="recent" aria-pressed="true">请求记录</button><button id="catalog" aria-pressed="false">接口目录</button></div>
+      <button id="library" title="收藏与备注" aria-label="收藏与备注">☆</button><button id="recent" aria-pressed="true">请求记录</button><button id="catalog" aria-pressed="false">接口目录</button></div>
+    <div id="search-state" hidden><span role="status"></span><button aria-label="退出筛选">×</button></div>
     <div id="requests" aria-label="请求列表"></div>
   </aside>
   <section>
@@ -30,6 +31,7 @@
         <div id="routes"></div>
         <div id="field-tabs"></div>
         <button id="edit-request">编辑并重发</button>
+        <button id="actions" title="收藏、备注与对比" aria-label="请求操作">•••</button>
       </div>
       <div id="fields" hidden></div>
     </div>
@@ -125,6 +127,13 @@
   </details>
 </template>
 <script src="settings.js"></script>
+<div id="action-menu" popover></div>
+<dialog id="inspector">
+  <div class="config-bar"><strong id="inspect-title"></strong><button id="inspect-close" aria-label="关闭">×</button></div>
+  <div id="inspect-content"></div>
+</dialog>
+<script src="insights.js"></script>
+<script src="tools.js"></script>
 <script src="panel.js"></script>
 <dialog id="replay" aria-labelledby="replay-title">
   <div class="config-bar"><strong id="replay-title">编辑并重发</strong><button id="replay-close" aria-label="关闭">×</button></div>
