@@ -7,6 +7,7 @@
   <aside>
     <header>
       <input id="filter" type="search" aria-label="筛选 URL" placeholder="搜索路径、接口名、Controller">
+      <button id="theme-button" popovertarget="theme-picker" title="切换主题" aria-label="切换主题">◐</button>
       <button id="settings" title="项目配置" aria-label="项目配置">⚙</button>
       <button id="setup" hidden title="安装 IDEA 连接器">安装助手</button>
       <button id="rescan" aria-label="重新扫描" title="重新扫描已配置项目的 Controller">↻</button>
@@ -37,6 +38,21 @@
     </div>
   </section>
 </main>
+<form id="theme-picker" popover aria-label="主题设置">
+  <strong>外观</strong>
+  <div class="theme-modes">
+    <label><input type="radio" name="mode" value="system">跟随系统</label>
+    <label><input type="radio" name="mode" value="light">浅色</label>
+    <label><input type="radio" name="mode" value="dark">深色</label>
+    <label><input type="radio" name="mode" value="auto">定时</label>
+  </div>
+  <div id="theme-times" hidden>
+    <label>浅色开始<input type="time" name="day" required></label>
+    <label>深色开始<input type="time" name="night" required></label>
+    <small role="status"></small>
+  </div>
+</form>
+<script src="theme.js"></script>
 <script src="routes.js"></script>
 <output id="notice"></output>
 <script src="payload.js"></script>
