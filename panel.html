@@ -6,7 +6,7 @@
 <main>
   <aside>
     <header>
-      <input id="filter" type="search" aria-label="筛选 URL" placeholder="搜索路径、接口名、Controller">
+      <input id="filter" type="search" aria-label="筛选 URL" placeholder="搜索接口">
       <button id="theme-button" popovertarget="theme-picker" title="切换主题" aria-label="切换主题">◐</button>
       <button id="settings" title="项目配置" aria-label="项目配置">⚙</button>
       <button id="setup" hidden title="安装 IDEA 连接器">安装助手</button>
@@ -24,7 +24,7 @@
     <div id="requests" aria-label="请求列表"></div>
   </aside>
   <section>
-    <p id="placeholder">选择一条请求</p>
+    <p id="placeholder">选择请求，查看参数和响应</p>
     <div id="metadata" hidden>
       <div class="request-tools">
         <div id="routes"></div>
@@ -34,8 +34,8 @@
       <div id="fields" hidden></div>
     </div>
     <div class="payloads">
-      <div><h2><button data-body="request" title="复制完整报文">请求 JSON <span>复制全部</span></button></h2><pre id="request"></pre></div>
-      <div><h2><button data-body="response" title="复制完整报文">响应 JSON <small id="decode-status" role="status"></small><span>复制全部</span></button></h2><pre id="response"></pre></div>
+      <div><h2><button data-body="request" title="复制完整报文">请求参数 <span>复制全部</span></button></h2><pre id="request"></pre></div>
+      <div><h2><button data-body="response" title="复制完整报文">响应内容 <small id="decode-status" role="status"></small><span>复制全部</span></button></h2><pre id="response"></pre></div>
     </div>
   </section>
 </main>

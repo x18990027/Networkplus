@@ -249,7 +249,7 @@ function clearSelection() {
   ++revision;
   selected = undefined;
   showDetails();
-  placeholder.textContent = "选择一条请求";
+  placeholder.textContent = "选择请求，查看参数和响应";
   decodeStatus.textContent = "";
   requestBody.textContent = "";
   responseBody.textContent = "";
