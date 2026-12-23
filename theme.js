@@ -1,6 +1,6 @@
 (() => {
   const key = "network-plus-plus.theme.v1";
-  const defaults = {mode:"system", day:"07:00", night:"19:00", accent:"", opacity:15};
+  const defaults = {mode:"system", day:"07:00", night:"19:00", accent:"", glass:76};
   const picker = document.querySelector("#theme-picker");
   const button = document.querySelector("#theme-button");
   const times = document.querySelector("#theme-times");
@@ -43,7 +43,8 @@
     root.setProperty("--accent","light-dark("+light+","+dark+")");
   }
   function fade() {
-    root.setProperty("--wallpaper-opacity",opacity.valueAsNumber/100);
+    document.documentElement.classList.toggle("custom-glass", opacity.valueAsNumber !== defaults.glass);
+    root.setProperty("--panel-opacity",opacity.value + "%");
     document.querySelector("#theme-percent").textContent = opacity.value + "%";
   }
   function showImage(data) {
@@ -54,7 +55,7 @@
       root.removeProperty("--wallpaper");
     }
     document.documentElement.classList.toggle("wallpaper",Boolean(data));
-    opacity.disabled = remove.hidden = !data;
+    remove.hidden = !data;
     upload.textContent = data ? "更换图片" : "选择图片";
   }
   function save(next) {
@@ -128,7 +129,7 @@
     prefs = {...defaults,...prefs};
     if (!/^#[0-9a-f]{6}$/i.test(prefs.accent)) prefs.accent = "";
     accent.value = prefs.accent || "#175bcc";
-    opacity.value = prefs.opacity;
+    opacity.value = prefs.glass;
     tint(prefs.accent);
     fade();
     mode.value = prefs.mode;
@@ -141,7 +142,7 @@
   picker.onchange = event => {
     if (event.target === wallpaper) return;
     if (event.target === accent || event.target === opacity) {
-      save({...prefs,[event.target.name]:event.target === accent ? accent.value : opacity.valueAsNumber});
+      save({...prefs,accent: event.target === accent ? accent.value : prefs.accent, glass:opacity.valueAsNumber});
       return;
     }
     times.hidden = mode.value !== "auto";

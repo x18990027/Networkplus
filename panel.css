@@ -286,29 +286,29 @@ header,h2 { background:var(--surface); }
 .wallpaper body::before {
   content:""; position:fixed; inset:0; pointer-events:none;
   background:var(--wallpaper) center / cover no-repeat;
-  opacity:var(--wallpaper-opacity);
+  opacity:.42;
 }
 main { position:relative; }
 #theme-picker { max-height:calc(100vh - 54px); overflow:auto; }
 .theme-custom { margin-top:10px; border-top:1px solid var(--line); }
-.theme-custom > :is(label,div) { display:flex; align-items:center; gap:8px; margin-top:10px; }
+.theme-custom > :is(label,div):not([hidden]) { display:flex; align-items:center; gap:8px; margin-top:10px; }
 .theme-custom button { padding:4px 8px; }
 .theme-custom button:first-of-type { margin-left:auto; }
 .theme-custom input[type=color] { flex:none; margin-left:auto; width:45px; height:26px; padding:1px 3px; cursor:pointer; }
-.theme-custom input[type=range] { padding:0; }
+.theme-custom input[type=range] { padding:0; margin:0; height:26px; cursor:pointer; touch-action:pan-y; }
 .theme-custom small { color:GrayText; }
 #theme-percent { min-width:35px; text-align:right; font-variant-numeric:tabular-nums; }
 #theme-message:not(:empty) { display:block; margin-top:6px; color:light-dark(#b42318,#ffa098); }
 
 /* 只在容器上合成玻璃效果，避免长列表逐行模糊。 */
 :root {
-  --glass:color-mix(in srgb,var(--base) 76%,transparent);
+  --glass:color-mix(in srgb,var(--base) var(--panel-opacity,76%),transparent);
   --rim:light-dark(#ffffffad,#ffffff1c);
   --lift:0 2px 5px #0916330a,0 9px 25px #0916330d,inset 0 1px var(--rim);
   --bounce:cubic-bezier(.22,1.32,.36,1);
 }
 body {
-  background:radial-gradient(ellipse at 6% 0%,color-mix(in srgb,var(--brand,var(--accent)) 12%,transparent),transparent 58%),
+  background:radial-gradient(ellipse at 6% 0%,color-mix(in srgb,var(--brand,var(--accent)) 19%,transparent),transparent 58%),
     radial-gradient(ellipse at 96% 100%,#54b5ce14,transparent 48%),light-dark(#eff2f7,#11151e);
 }
 main { gap:8px; padding:8px; }
@@ -366,7 +366,7 @@ dialog[open]::backdrop { opacity:1; }
 .theme-modes label:has(:checked),#replay-send,#save-config { box-shadow:0 2px 6px #08132a24; }
 #replay textarea { background:var(--glass); }
 @media (prefers-reduced-transparency:reduce) {
-  :root { --glass:var(--base); }
+  :root:not(.custom-glass) { --glass:var(--base); }
   #theme-picker,#config,#guide,#installer,#replay { background:var(--base); }
 }
 @media(max-width:550px) {
