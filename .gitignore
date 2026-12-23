@@ -1,0 +1,16 @@
+.DS_Store
+.idea/
+.vscode/
+*.app/
+*.class
+__pycache__/
+*.pyc
+native/*.json
+native/launch.cmd
+*.zip
+*.pem
+*.key
+.env*
+*.har
+*.log
+projects.json

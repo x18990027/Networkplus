@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Network++",
+  "version": "1.0.0",
+  "description": "按后端项目查看请求头、参数和 JSON，双击请求在 IDEA 中打开 Controller。",
+  "devtools_page": "devtools.html",
+  "permissions": [
+    "storage",
+    "nativeMessaging"
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlQhqLx9IFbu0318+cgL1+bv/+rwghw5J8KY6Bp2HM2rSSYafxeIhn+JHx+VYbHoJPX/xLfomMdr7UYJ3BdrFutR3Cc0KH86G5fQFpKalzu+NyqeWGuUz4xnYWpn9hXVP2lv6bh56VaPZMLuEJ5ipjvFYZAUguRaQ2eCGfh5uMdfpC7VQ06L2VafKAqXsu5AxsX37gBI5fCOH27wOZkQN5IuhAAOO05REYK2NV+dQ4nlYuSVo5LFYguEAmIs29eYahmyaQWlV0iqtqReR9BwCOPfLeZIUJuE/Ead5VRsH0Nwp0IZRAYoa08RlH4shtQKaYoZo0xDfbXImhYwSs0PmsQIDAQAB"
+}
