@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Network++",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "按后端项目查看请求头、参数和 JSON，双击请求在 IDEA 中打开 Controller。",
   "devtools_page": "devtools.html",
   "permissions": [

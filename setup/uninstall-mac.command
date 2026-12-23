@@ -13,12 +13,12 @@ if [ -f "$manifest" ]; then
     fi
     rm -f "$runtime/host.py" "$runtime/config.json" "$runtime/RouteIndex.class"
     rmdir "$runtime" 2>/dev/null || true
-  elif [ "$registered" != "$PWD/native/host.py" ] && [ ! "$registered" -ef "$PWD/native/host.py" ]; then
+  elif [ "$registered" != "$PWD/native/networkpp" ] && [ "$registered" != "$PWD/native/host.py" ] && [ ! "$registered" -ef "$PWD/native/host.py" ]; then
     echo "Chrome 注册的是另一份插件，未更改。请使用对应目录的卸载脚本。"
     exit 1
   fi
   rm "$manifest"
 fi
 rm -f native/config.json native/RouteIndex.class
-rm -rf "native/Network++ Focus.app"
+if [ ! -f native/networkpp ]; then rm -rf "native/Network++ Focus.app"; fi
 echo "已卸载本机连接器，已保留项目配置和浏览器扩展。"

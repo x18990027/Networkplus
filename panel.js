@@ -377,7 +377,7 @@ async function probeHost() {
   try {
     reply = await Promise.race([
       chrome.runtime.sendNativeMessage("local.network_plusplus", {action:"ping"}),
-      new Promise(resolve => setTimeout(() => resolve({error:"连接器响应超时，请检查安装终端输出"}), 6000))
+      new Promise(resolve => setTimeout(() => resolve({error:"连接器响应超时，请检查安装终端输出"}), 20000))
     ]);
   } catch (error) {
     const detail = error.message || String(error);
@@ -422,8 +422,8 @@ setup.onclick = async () => {
   document.querySelector("#copy-script code").textContent = script;
   document.querySelector("#copy-script").onclick = () => copyValue(script,"已复制安装脚本文件名");
   document.querySelector("#setup-note").textContent = mac
-    ? "需要 IDEA 和 Xcode 命令行工具。多窗口置前可另行授权 Network++ Focus.app。"
-    : "需要 IDEA 和 Python 3.9+，使用当前用户安装。";
+    ? "发布版使用 IDEA 自带的 Java。多窗口置前可另行授权 Network++ Focus.app。"
+    : "发布版使用 IDEA 自带的 Java，按当前用户安装。";
   checkHost.disabled = false;
   probeHost();
   probeTimer = setInterval(probeHost, 3000);

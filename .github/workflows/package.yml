@@ -1,0 +1,32 @@
+name: Package Network++
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: python -m pip install pyinstaller==6.22.3
+      - run: python build.py
+      - shell: bash
+        run: python tests/bundle.py Networkplus-*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: connector-${{ matrix.os }}
+          path: Networkplus-*.zip
+          if-no-files-found: error

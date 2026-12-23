@@ -10,7 +10,8 @@ import time
 from pathlib import Path
 from urllib.parse import urlencode, quote
 
-HOME = Path(__file__).resolve().parent
+FROZEN = getattr(sys, "frozen", False)
+HOME = Path(sys.executable if FROZEN else __file__).resolve().parent
 
 
 def source_files(root):
@@ -32,7 +33,7 @@ def index(root, java, scope=None, package=''):
     if not candidates:
         return []
     package = ','.join(package.replace('，', ',').replace(',', ' ').split())
-    result = subprocess.run([java, '-Dfile.encoding=UTF-8', '-cp', str(HOME), 'RouteIndex', package],
+    result = subprocess.run([java, '-Dfile.encoding=UTF-8', '-cp', str(getattr(sys, '_MEIPASS', HOME)), 'RouteIndex', package],
                             input='\n'.join(candidates), capture_output=True, encoding='utf8',
                             check=True, timeout=30, cwd=HOME)
     rows = []
@@ -176,7 +177,7 @@ def serve():
         if request is None:
             return
         if request.get('action') == 'ping':
-            missing = [name for name in ('config.json','RouteIndex.class') if not (HOME / name).is_file()]
+            missing = [name for name in (('config.json',) if FROZEN else ('config.json','RouteIndex.class')) if not (HOME / name).is_file()]
             if missing:
                 send({'connected': False, 'error': '缺少 ' + ', '.join(missing) + '，请重新运行安装脚本'})
             else:
@@ -258,6 +259,10 @@ def serve():
 
 
 if __name__ == '__main__':
+    if FROZEN and sys.argv[1:] == ['--install']:
+        from register import install
+        install()
+        sys.exit(0)
     if sys.platform == 'win32':
         import msvcrt
         for stream in (sys.stdin, sys.stdout):
