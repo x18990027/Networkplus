@@ -26,4 +26,4 @@ Chrome DevTools 里的轻量接口调试工具。并排看请求和响应，点�
 
 点击路径、字段或对象即可复制，长整型 ID 保留原始精度。基础功能不依赖后端语言。使用 Spring Boot 时，可另装[本地连接器](docs/guide.md#跳转到-idea)，双击请求定位 IDEA 中的 Controller。
 
-[隐私与权限](docs/guide.md#隐私与权限) · [源码构建](docs/guide.md#从源码构建) · [MIT](LICENSE)
+[自定义主题和背景](docs/guide.md#主题设置) · [隐私与权限](docs/guide.md#隐私与权限) · [源码构建](docs/guide.md#从源码构建) · [MIT](LICENSE)

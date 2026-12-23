@@ -78,6 +78,11 @@ function drainChecks() {
 }
 
 function select(entry) {
+  if (selected !== entry && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelector(".payloads").animate(
+      [{opacity:.72, transform:"translateY(3px)"},{opacity:1, transform:"none"}],
+      {duration:145,easing:"ease-out"});
+  }
   selected = entry;
   const currentRevision = ++revision;
   // 保留第一次单击的 DOM 节点，否则浏览器无法在同一按钮上派发双击事件。

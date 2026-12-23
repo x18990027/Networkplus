@@ -52,6 +52,14 @@
     <label>深色开始<input type="time" name="night" required></label>
     <small role="status"></small>
   </div>
+  <div class="theme-custom">
+    <label>主题色 <input name="accent" type="color" value="#175bcc"></label>
+    <div>背景图片 <button type="button" id="theme-upload">选择图片</button><button type="button" id="theme-remove" hidden>移除</button></div>
+    <input type="file" name="wallpaper" accept="image/png,image/jpeg,image/webp" hidden>
+    <label>不透明度 <input name="opacity" type="range" min="0" max="100" value="15" disabled><span id="theme-percent"></span></label>
+    <div><small>图片仅保存在本机</small><button type="button" id="theme-reset">恢复默认</button></div>
+    <small role="status" id="theme-message"></small>
+  </div>
 </form>
 <script src="theme.js"></script>
 <script src="routes.js"></script>
