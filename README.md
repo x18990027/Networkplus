@@ -1,8 +1,10 @@
-# Network++
+# Network++ · Chrome DevTools Network 增强插件
 
-Chrome DevTools 的 API 调试面板。**左侧看状态和耗时，右侧并排看请求与响应，点一下就能复制。** 即使 HTTP 返回 200，业务异常也能在列表中标红。
+**Networkplus** is a Chrome DevTools extension for Fetch/XHR inspection, side-by-side JSON viewing, API error detection and optional Spring Boot navigation in IntelliJ IDEA.
 
-[下载发布版](https://github.com/x18990027/Networkplus/releases/latest) · [安装说明](#安装) · [跳转到 IDEA](#跳转到-idea)
+面向前后端联调的 Chrome 接口调试工具。**左侧看状态和耗时，右侧并排看请求与响应，点一下就能复制。** 即使 HTTP 返回 200，业务异常也能在列表中标红。
+
+[下载发布版](https://github.com/x18990027/Networkplus/releases/latest) · [图文安装教程](#图文安装教程) · [跳转到 IDEA](#跳转到-idea) · [常见问题](#常见问题)
 
 ![示例请求返回 HTTP 200，但库存不足导致业务码为 409。左侧标红，右侧并排对照请求与响应。](https://raw.githubusercontent.com/x18990027/Networkplus/main/docs/panel.png)
 
@@ -20,7 +22,7 @@ Chrome DevTools 的 API 调试面板。**左侧看状态和耗时，右侧并排
 
 JSON 报文中的长整型 ID 按原文显示和复制，避免末尾数字因 JavaScript 数值转换而改变。复制后面板会显示提示。
 
-## 比日常切换 Network 标签更直观的地方
+## Network 增强功能
 
 | 排查时遇到的问题 | Network++ 的用法 |
 | --- | --- |
@@ -33,27 +35,78 @@ JSON 报文中的长整型 ID 按原文显示和复制，避免末尾数字因 J
 
 Network++ 侧重 Fetch/XHR 和 JSON 接口。分析资源瀑布图、缓存和完整网络时序时，仍可使用原生 Network。浏览器已释放的响应体可能无法恢复。
 
-## 安装
+## 图文安装教程
 
-**只查看和复制接口数据，只需要 Chrome。无需 Python、JDK、IDEA 或安装脚本。**
+**只看接口，完成第 1～3 步即可。** 无需 Python、JDK、IDEA，也不用运行脚本。需要双击定位后端代码，再继续第 4～5 步。
 
-1. 打开 [Releases](https://github.com/x18990027/Networkplus/releases/latest)，从 Assets 下载对应系统的 ZIP，解压到固定位置。仅查看请求也可以直接使用源码目录。
-2. 打开 `chrome://extensions`，开启开发者模式，点击「加载已解压的扩展程序」，选择包含 `manifest.json` 的目录。
-3. 打开网页开发者工具，刷新网页，在 **Network++** 查看请求。首次使用项目列表为空，点击齿轮添加自己的项目。
+### 1. 下载并解压
+
+点击下表中对应的安装包，或在 [Releases](https://github.com/x18990027/Networkplus/releases/latest) 的 **Assets** 中下载。请解压到一个长期保留的文件夹。GitHub 自动生成的 Source code 不含独立连接器。
+
+| 电脑 | 下载 ZIP | 如何选择 |
+| --- | --- | --- |
+| Mac · Apple 芯片 | [macOS arm64](https://github.com/x18990027/Networkplus/releases/latest/download/Networkplus-macos-arm64.zip) | 「关于本机」显示 Apple M 系列芯片 |
+| Mac · Intel | [macOS x64](https://github.com/x18990027/Networkplus/releases/latest/download/Networkplus-macos-x64.zip) | 「关于本机」显示 Intel 处理器 |
+| Windows · x64 | [Windows x64](https://github.com/x18990027/Networkplus/releases/latest/download/Networkplus-windows-x64.zip) | 系统类型为基于 x64 的处理器 |
+
+### 2. 把扩展加载到 Chrome
+
+将 `chrome://extensions/` 复制到 Chrome 地址栏并回车。先打开右上角的 **开发者模式**，再点左上角的 **加载未打包的扩展程序**。有些版本显示「加载已解压的扩展程序」。
+
+![Chrome 扩展程序页，右上角开启开发者模式，左上角点击加载未打包的扩展程序](docs/chrome.png)
+
+**选中直接包含 manifest.json 的文件夹**。如果解压后有两层目录，继续进入内层，直到看到以下文件。
+
+```text
+Networkplus/          ← 在这里点击「选择文件夹」
+├── manifest.json
+├── panel.html
+├── native/
+└── setup/
+```
+
+### 3. 验证接口捕获和复制
+
+回到要调试的网页。Mac 按 `⌘ + ⌥ + I`，Windows 按 `Ctrl + Shift + I`。在开发者工具顶部选择 **Network++**，标签太多时打开 `»` 菜单。刷新页面或执行一次查询。
+
+![Network++ 请求列表、接口耗时、请求 JSON 和响应 JSON](docs/panel.png)
+
+左侧出现请求就说明捕获成功。单击请求行，右侧会显示详情，接口路径也会复制到剪贴板。试着点击 JSON 字段，再粘贴到文本编辑器里检查结果。
 
 ## 跳转到 IDEA
 
-**仅双击定位 Java 源码需要连接器。** 发布包内置独立可执行文件和编译好的扫描器。优先复用 IntelliJ IDEA 自带的 Java 运行时，无需安装 Python 或 Xcode。若运行时缺少 Java 编译器模块，请设置 JAVA_HOME 指向完整 JDK 11 或更高版本。
+### 4. 安装本地连接器（可选）
 
-| 系统 | 下载文件 | 解压后双击一次 |
-| --- | --- | --- |
-| Mac Apple 芯片 | Networkplus-macos-arm64.zip | setup/install-mac.command |
-| Mac Intel 芯片 | Networkplus-macos-x64.zip | setup/install-mac.command |
-| Windows x64 | Networkplus-windows-x64.zip | setup/install-windows.cmd |
+先安装 IntelliJ IDEA。点击面板左上角的 **安装助手** 查看系统对应的脚本。打开刚才解压的 `setup` 文件夹，macOS 双击 `install-mac.command`，Windows 双击 `install-windows.cmd`。只需运行一次，之后 Chrome 会自动启动连接器。
 
-请选择对应平台的发布包。GitHub 自动生成的 Source code 不含可执行文件。连接器按当前用户注册，由 Chrome 自动启动。移动目录后重新安装。卸载时运行同目录下的 uninstall 脚本。Mac 多窗口置前可按需为 Network++ Focus.app 授予辅助功能权限。发布包未做商业签名或 Apple 公证，系统可能提示确认来源。
+<img src="docs/connector.png" width="460" alt="macOS 安装助手，显示安装脚本名称和检测连接按钮">
 
-在设置中添加项目，填写 IDEA 工程根目录。举例来说，浏览器访问 `http://localhost:8080/api/orders/42`，Controller 映射为 `/orders/{id}`，就填写端口 `8080`、路径前缀 `/api`。保存后重新扫描，双击请求定位。扫描目录和包名可进一步缩小范围。动态路由可能无法通过静态扫描定位。
+上图是安装前的状态。脚本运行完成后点击 **检测连接**，连接成功时窗口自动关闭。发布包已内置连接器和编译好的扫描器，优先使用 IDEA 自带的 Java。若运行时缺少编译器模块，请设置 `JAVA_HOME` 指向完整的 JDK 11 或更高版本。
+
+### 5. 关联项目并定位 Controller
+
+点击齿轮 → **添加项目**。举例来说，浏览器访问 `http://localhost:8080/api/orders/42`，后端 Spring MVC 映射为 `/orders/{id}`，多出来的 `/api` 就是要填的路径前缀。
+
+![项目配置示例，工程目录为 ~/code/orders，端口 8080，路径前缀 /api，成功字段 code，成功值 200](docs/project.png)
+
+- **工程目录** 选本机 IDEA 打开的项目根目录。把图中的示例换成自己的路径。
+- **端口和路径前缀** 用来区分项目。多个服务共用端口时，可在高级选项中补充主机、扫描目录或 Java 包名。
+- **成功字段和成功值** 控制业务异常标红。示例中 `code` 等于 `200` 视为成功。只想判断 HTTP 状态时留空。这个功能不依赖连接器。
+
+点击 **保存**，等扫描完成后在「接口目录」搜索方法名。回到「请求记录」双击匹配的请求，IDEA 会打开对应 Controller 方法。
+
+## 常见问题
+
+| 现象 | 处理方法 |
+| --- | --- |
+| 找不到 Network++ | 确认扩展已启用，关闭再打开开发者工具，检查顶部的 `»` 菜单 |
+| 看不到请求或响应体 | 保持开发者工具打开，重新触发 Fetch/XHR 请求。浏览器已经释放的响应体可能无法恢复 |
+| 安装后仍提示未连接 | 确保扩展和脚本来自同一份解压目录，并在当前用户下运行。移动目录后要重新运行脚本 |
+| 找不到 Controller | 核对项目根目录、端口和网关前缀，点击 ↻ 重新扫描。动态生成的路由可能无法静态识别 |
+| Mac 多个 IDEA 窗口无法置前 | 按需在「系统设置 → 隐私与安全性 → 辅助功能」中授权 Network++ Focus.app |
+| 如何更新或卸载 | 更新时保留原目录并替换发布文件，在扩展页点击重新加载。卸载连接器时先运行 setup 下对应的 uninstall 脚本，再移除扩展 |
+
+发布包未做商业签名或 Apple 公证。请从本仓库下载，并使用发布页的 `SHA256SUMS.txt` 核对文件。
 
 ## 隐私与权限
 
