@@ -121,10 +121,20 @@
 <dialog id="replay" aria-labelledby="replay-title">
   <div class="config-bar"><strong id="replay-title">编辑并重发</strong><button id="replay-close" aria-label="关闭">×</button></div>
   <p id="replay-target"></p>
-  <label>查询参数（不含 ?）<textarea id="replay-query" rows="2" spellcheck="false"></textarea></label>
-  <label id="replay-body-label">请求体 <small id="replay-type"></small><textarea id="replay-body" rows="9" spellcheck="false"></textarea></label>
-  <p>使用当前页面的登录状态和原请求头，可能重复提交或修改数据。请确认目标和参数。</p>
-  <div class="config-bar"><span id="replay-status" role="status"></span><button id="replay-reset">还原</button><button id="replay-send">发送请求</button></div>
+  <div class="replay-grid">
+    <div class="replay-editor">
+      <label>查询参数 <small>不含 ?</small><textarea id="replay-query" rows="2" placeholder="page=2&amp;size=20" spellcheck="false"></textarea></label>
+      <label id="replay-body-label">请求体 <small id="replay-type"></small><textarea id="replay-body" rows="8" spellcheck="false"></textarea></label>
+      <small>会真实调用接口，请避免重复提交。</small>
+      <div class="config-bar"><button id="replay-reset">还原参数</button><button id="replay-send">发送请求</button></div>
+      <span id="replay-status" role="status"></span>
+    </div>
+    <div class="replay-result">
+      <div class="config-bar"><button id="replay-original">原始响应</button><button id="replay-latest">重发响应</button><button id="replay-copy">复制</button></div>
+      <div id="replay-info" role="status"></div>
+      <pre id="replay-output"></pre>
+    </div>
+  </div>
 </dialog>
 <script src="replay.js"></script>
 </html>

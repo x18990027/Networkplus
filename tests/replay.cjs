@@ -22,18 +22,29 @@ test('replay only explicit edits on the original page', async t => {
   const draft = replayDraft(request);
   const body = '{"id":9223372036854775807,"text":"`$'+'{oops}"}';
   assert.throws(()=>replayExpression(draft,'','{'),/JSON/);
-  const code = replayExpression(draft,'a=1&a=2',body);
+  const code = replayExpression(draft,'a=1&a=2',body,'job');
   assert.equal(vm.runInNewContext(code,{location:{origin:'https://other.example'}}),false);
-  let sent;
-  const page = {location:{origin},window:{fetch:(...args)=>sent=fetch(...args)}};
-  assert.equal(vm.runInNewContext(code,page),true);
-  await (await sent).text();
+  const page = vm.createContext({location:{origin},window:{fetch},performance,TextDecoder,
+    setTimeout:(fn,ms)=>setTimeout(fn,ms).unref()});
+  async function replay(expression) {
+    assert.equal(vm.runInContext(expression,page),true);
+    for (let i=0;i<100;i++) {
+      const result = vm.runInContext(`(${ctx.takeReplay})("job")`,page);
+      if (result) {
+        assert.equal(result.status,200);
+        assert.equal(result.text,'ok');
+        assert.equal(page.window.job,undefined);
+        return;
+      }
+      await new Promise(resolve=>setTimeout(resolve,10));
+    }
+    assert.fail('missing response');
+  }
+  await replay(code);
   const get = replayDraft({method:'GET',url:request.url});
-  vm.runInNewContext(replayExpression(get,'',''),page);
-  await (await sent).text();
+  await replay(replayExpression(get,'','','job'));
   const form = replayDraft({...request,postData:{mimeType:'application/x-www-form-urlencoded',text:'x=1'}});
-  vm.runInNewContext(replayExpression(form,'','x=a+b'),page);
-  await (await sent).text();
+  await replay(replayExpression(form,'','x=a+b','job'));
   assert.deepEqual(requests,[['/api?a=1&a=2',body,undefined,'ok'],['/api','',undefined,undefined],['/api','x=a+b',undefined,'ok']]);
   assert.ok(replayDraft({...request,postData:{mimeType:'multipart/form-data'}}).error);
   assert.ok(replayDraft({...request,postData:undefined,bodySize:5}).error);

@@ -267,12 +267,27 @@ header button:active,.config-bar button:active { transform:scale(.94); }
 #theme-times small { grid-column:1/-1; color:var(--accent); }
 
 #edit-request { margin-left:auto; color:var(--accent); padding:4px 9px; }
-#replay { width:min(640px,95vw); max-height:94vh; border:1px solid var(--line); border-radius:14px; }
+#replay { width:min(1000px,96vw); max-height:94vh; border:1px solid var(--line); border-radius:14px; }
 #replay::backdrop { background:#0a112760; }
 #replay textarea {
   display:block; width:100%; resize:vertical; margin:5px 0 10px; padding:8px;
   border:1px solid var(--line); border-radius:6px; font:13px/1.5 monospace;
 }
 #replay-target { font-family:monospace; overflow-wrap:anywhere; }
-#replay-status { margin-right:auto; overflow-wrap:anywhere; color:light-dark(#b42318,#ffa098); }
+#replay-status { display:block; margin-top:6px; overflow-wrap:anywhere; color:light-dark(#b42318,#ffa098); }
 #replay-send { background:#285dcc; color:white; }
+.replay-grid { display:grid; grid-template-columns:1fr 1.15fr; gap:14px; }
+.replay-grid > div { min-width:0; }
+.replay-editor small { color:GrayText; }
+.replay-editor .config-bar { justify-content:flex-end; margin-top:10px; }
+.replay-result { border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+.replay-result .config-bar { padding:6px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+.replay-result button[aria-pressed=true] { color:var(--accent); border-color:currentColor; background:color-mix(in srgb,var(--accent) 10%,Canvas); }
+#replay-copy { margin-left:auto; }
+#replay-info { padding:8px 10px; background:color-mix(in srgb,CanvasText 5%,Canvas); overflow-wrap:anywhere; }
+#replay-info.failed { color:light-dark(#b42318,#ffa098); }
+#replay-output { max-height:48vh; overflow:auto; }
+@media (max-width:700px) {
+  .replay-grid { grid-template-columns:1fr; }
+  #replay-body { max-height:22vh; }
+}
