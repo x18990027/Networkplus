@@ -342,6 +342,7 @@ document.addEventListener("keydown",e=>{
   e.stopPropagation();
   if (e.repeat) return;
   if (popover) popover.hidePopover();
+  else if (dialog === configDialog && incoming) dismissImport();
   else if (dialog) dialog.close();
   else if (baseline) setBaseline(null);
   else if (filter.value || scanState) stateBar.lastElementChild.click();

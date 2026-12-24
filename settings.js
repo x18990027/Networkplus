@@ -213,6 +213,7 @@ function addProject(item = {}) {
   projectList.append(card);
 }
 function fillConfig(items) {
+  dismissImport();
   configError.textContent = "";
   projectList.replaceChildren();
   items.forEach(addProject);
@@ -232,11 +233,18 @@ document.querySelector("#add-project").onclick = () => {
   projectList.lastElementChild.scrollIntoView({block:"nearest"});
   projectList.lastElementChild.querySelector("[name=dir]").focus();
 };
-document.querySelector("#config-form").onsubmit = event => {
-  event.preventDefault();
-  const items = Array.from(projectList.children, card => Object.fromEntries(
+function draftProjects() {
+  return Array.from(projectList.children, card => Object.fromEntries(
     Array.from(card.querySelectorAll("input"), input =>
       [input.name, input.type === "checkbox" ? input.checked : input.value.trim()])));
+}
+document.querySelector("#config-form").onsubmit = event => {
+  event.preventDefault();
+  if (incoming) {
+    configError.textContent = "请先合并到列表或取消导入";
+    return;
+  }
+  const items = draftProjects();
   try {
     const savePreset = event.submitter?.id === "save-preset";
     const snapshot = {items:validateConfig(items),savedAt:Date.now(),preset:savePreset ? items : readPreset()};
@@ -259,3 +267,105 @@ document.querySelector("#config-form").onsubmit = event => {
 window.addEventListener("storage", event => {
   if (event.key === storageKey) applyProjects(readProjects());
 });
+
+const projectFile = document.querySelector("#project-file");
+const preview = document.querySelector("#import-preview");
+const updateExisting = document.querySelector("#update-existing");
+let incoming, importRevision = 0;
+
+function parseProjectFile(text) {
+  let data;
+  try { data = JSON.parse(text.replace(/^\uFEFF/,"")); }
+  catch { throw Error("JSON 格式错误，请检查文件内容"); }
+  const rows = Array.isArray(data) ? data : data?.items ?? data?.projects;
+  if (!Array.isArray(rows) || !rows.length) throw Error("未找到项目，请选择 Network++ 项目配置文件");
+  return validateConfig(rows.map((row,i)=>{
+    if (!row || typeof row !== "object" || Array.isArray(row)) throw Error("第 "+(i+1)+" 个项目格式错误");
+    const item = {};
+    for (const key of ["name","dir","hosts","ports","prefixes","suffixes","scope","packageName","field","expected"]) {
+      const value = row[key] ?? "";
+      if (typeof value !== "string" && !(["expected","ports"].includes(key) && ["number","boolean"].includes(typeof value))) {
+        throw Error("第 "+(i+1)+" 个项目的 "+key+" 格式有误");
+      }
+      item[key] = String(value).trim();
+      if (/[\r\n\0]/.test(item[key])) throw Error("第 "+(i+1)+" 个项目包含无效字符");
+    }
+    for (const key of ["enabled","strict"]) {
+      if (row[key] !== undefined && typeof row[key] !== "boolean") throw Error("第 "+(i+1)+" 个项目的 "+key+" 应为布尔值");
+      item[key] = row[key] ?? (key === "enabled");
+    }
+    if (item.name.length > 80) throw Error("项目名不能超过 80 个字符");
+    return item;
+  }));
+}
+
+function mergeProjectLists(current,rows,update) {
+  const remaining = new Map(rows.map(item=>[item.name,item]));
+  const merged = current.map(item=>{
+    const match = remaining.get(item.name);
+    remaining.delete(item.name);
+    return match && update ? match : item;
+  });
+  return merged.concat([...remaining.values()]);
+}
+
+function dismissImport() {
+  importRevision++;
+  incoming = null;
+  preview.hidden = true;
+  projectList.inert = false;
+  document.querySelector("#add-project").disabled = false;
+  document.querySelector("#import-names").replaceChildren();
+  configError.textContent = "";
+}
+configDialog.addEventListener("close",dismissImport);
+document.querySelector("#drop-import").onclick = dismissImport;
+document.querySelector("#import-projects").onclick = ()=>projectFile.click();
+projectFile.onchange = async ()=>{
+  const file = projectFile.files[0];
+  projectFile.value = "";
+  if (!file) return;
+  dismissImport();
+  const revision = importRevision;
+  try {
+    if (file.size > 524288) throw Error("配置文件不能超过 512 KB");
+    const text = await file.text();
+    if (!configDialog.open || revision !== importRevision) return;
+    const rows = parseProjectFile(text);
+    const names = new Set(draftProjects().map(item=>item.name));
+    const conflicts = rows.filter(item=>names.has(item.name)).length;
+    preview.querySelector("strong").textContent = "新增 "+(rows.length-conflicts)+" 个 · 同名 "+conflicts+" 个";
+    const list = document.querySelector("#import-names");
+    for (const item of rows) {
+      const line = document.createElement("div");
+      line.textContent = (names.has(item.name) ? "同名 · " : "") + [item.name,item.dir,item.hosts,item.ports,item.prefixes].filter(Boolean).join(" · ");
+      list.append(line);
+    }
+    incoming = rows;
+    updateExisting.checked = false;
+    updateExisting.disabled = !conflicts;
+    preview.hidden = false;
+    projectList.inert = true;
+    document.querySelector("#add-project").disabled = true;
+  } catch (error) {
+    if (revision === importRevision) configError.textContent = (error.cardIndex != null ? "第 "+(error.cardIndex+1)+" 个项目：" : "")+error.message;
+  }
+};
+document.querySelector("#merge-projects").onclick = ()=>{
+  if (incoming) fillConfig(mergeProjectLists(draftProjects(),incoming,updateExisting.checked));
+};
+document.querySelector("#export-projects").onclick = ()=>{
+  try {
+    if (incoming) throw Error("请先合并到列表或取消导入");
+    const items = validateConfig(draftProjects());
+    if (!items.length) throw Error("当前没有可导出的项目");
+    const data = new Blob([JSON.stringify({items,savedAt:Date.now()},null,2)],{type:"application/json"});
+    if (data.size > 524288) throw Error("配置超过 512 KB，请减少项目后再导出");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(data);
+    link.download = "Networkplus-projects.json";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    configError.textContent = "";
+  } catch (error) { configError.textContent = error.message; }
+};

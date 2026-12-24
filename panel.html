@@ -84,7 +84,20 @@
 </dialog>
 <dialog closedby="any" id="config">
   <form id="config-form">
-    <div class="config-bar"><strong>项目配置</strong><small id="backup-status" role="status"></small><button type="button" popovertarget="guide" aria-label="配置说明" title="配置说明">?</button><button type="button" id="add-project">＋ 添加项目</button></div>
+    <div class="config-bar"><strong>项目配置</strong><small id="backup-status" role="status"></small><button type="button" popovertarget="guide" aria-label="配置说明" title="配置说明">?</button><input id="project-file" type="file" accept=".json,application/json" hidden>
+      <button type="button" id="import-projects">导入</button>
+      <button type="button" id="export-projects" title="导出当前列表，包含本地工程路径">导出</button>
+      <button type="button" id="add-project">＋ 添加项目</button></div>
+    <div id="import-preview" hidden>
+      <strong></strong>
+      <div id="import-names"></div>
+      <div class="config-bar">
+        <label><input id="update-existing" type="checkbox">更新同名项目</label>
+        <button type="button" id="drop-import">取消导入</button>
+        <button type="button" id="merge-projects">合并到列表</button>
+      </div>
+      <small>请核对工程路径，点击保存后生效。</small>
+    </div>
     <div id="project-list"></div>
     <div class="config-bar"><button type="button" id="reset-projects" title="加载个人预设，保存后生效">恢复预设</button><button type="button" id="factory-projects" hidden>清空项目</button><output id="config-error"></output><button type="button" id="cancel-config">取消</button><button id="save-config">保存</button><button id="save-preset" title="保存当前全部项目，并替换个人预设">保存为预设</button></div>
   </form>

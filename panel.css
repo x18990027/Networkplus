@@ -417,3 +417,10 @@ pre button:is(.fold,.decoded) { background:none; border:0; padding:0; color:var(
 aside:has(#compare-state:not([hidden])),aside:has(#search-state:not([hidden])) { overflow:auto; }
 aside:has(#compare-state:not([hidden])) #requests,aside:has(#search-state:not([hidden])) #requests { min-height:65px; }
 #requests .request-label { overflow:hidden; }
+
+#config-form > .config-bar:first-child,#import-preview .config-bar { flex-wrap:wrap; }
+#import-preview { background:var(--surface); border-radius:10px; padding:10px; overflow:auto; }
+#import-names { max-height:20vh; overflow:auto; overflow-wrap:anywhere; margin:6px 0; line-height:1.6; }
+#import-preview label { margin-right:auto; }
+#import-preview small { display:block; margin-top:6px; }
+#project-list[inert] { opacity:.55; }
