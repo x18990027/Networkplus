@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Network++",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "搜索、对比和重发 Fetch/XHR 请求，追踪 JSON 字段、识别重复调用。可选 IDEA 源码定位。",
   "devtools_page": "devtools.html",
   "permissions": [

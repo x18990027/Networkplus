@@ -24,7 +24,7 @@ Chrome DevTools 里的轻量接口调试工具。并排看请求和响应，点�
 
 ## 快速上手
 
-1. [下载并解压](https://github.com/x18990027/Networkplus/releases/latest)。要体验图中的重发功能，请使用 [main 分支源码](https://github.com/x18990027/Networkplus/archive/refs/heads/main.zip)。
+1. [下载并解压](https://github.com/x18990027/Networkplus/releases/latest)。
 2. 打开 `chrome://extensions`，开启开发者模式，点击 **加载未打包的扩展程序**，选择含 `manifest.json` 的目录。
 3. 打开 DevTools → **Network++**，刷新网页，选中一条 Fetch/XHR 请求。
 
