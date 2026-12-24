@@ -87,3 +87,15 @@ function findValues(raw,needle) {
 if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
   self.onmessage = ({data})=>self.postMessage(diffFields(data[0],data[1]));
 }
+
+// 列表只展示匹配的字段名，不把请求头、Cookie 或正文里的值带到列表。
+function matchedField(text,needle) {
+  if (!text || !needle || !/^\s*[{[]/.test(text) || (!text.includes("\\u") && !text.toLowerCase().includes(needle))) return "";
+  for (const match of text.matchAll(/"(?:[^"\\]|\\.)*"\s*(:?)/g)) {
+    if (!match[1]) continue;
+    let key;
+    try { key = JSON.parse(match[0].slice(0,-1)); } catch { continue; }
+    if (typeof key === "string" && key.toLowerCase().includes(needle)) return key;
+  }
+  return "";
+}

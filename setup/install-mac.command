@@ -2,9 +2,21 @@
 set -eu
 cd "$(dirname "$0")/.."
 trap 'echo "安装失败，出错行 $LINENO。请保留上方终端报错。"' ERR
+hosts="$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
+if [[ -f "$hosts/local.network_plus.json" && ! -f "$hosts/local.network_plusplus.json" ]] && command -v python3 >/dev/null; then
+  if python3 setup/compat-mac.command --offer; then
+    exit 0
+  else
+    status=$?
+    [[ $status == 10 ]] || exit "$status"
+  fi
+fi
+if [[ -f native/networkpp ]]; then
+  chmod +x native/networkpp
+  exec native/networkpp --install
+fi
 root="$HOME"
 home="$PWD/native"
-hosts="$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
 idea="${IDEA_BIN:-/Applications/IntelliJ IDEA CE.app/Contents/MacOS/idea}"
 if [ ! -x "$idea" ]; then idea="/Applications/IntelliJ IDEA.app/Contents/MacOS/idea"; fi
 if [ ! -x "$idea" ]; then

@@ -256,6 +256,15 @@ function locationHits(req,needle) {
   if (req.postData) for (const path of findValues(requestPayload(req),needle)) hits.push("请求 "+path);
   return hits;
 }
+function appendMarked(node,text,needle) {
+  const lower = text.toLowerCase();
+  let start = 0, at;
+  while (needle && (at=lower.indexOf(needle,start)) !== -1) {
+    node.append(text.slice(start,at),element("mark",text.slice(at,at+needle.length)));
+    start = at+needle.length;
+  }
+  node.append(text.slice(start));
+}
 function highlightValues(node) {
   const state = scanState;
   if (!state && !node.querySelector(".value-hit")) return;
@@ -268,12 +277,19 @@ function highlightValues(node) {
     button.classList.toggle("value-hit",Boolean(hit));
   }
 }
+function refreshSearch() {
+  if (scanState) startScan(scanState.exact ? scanState.needle : undefined);
+  else render();
+}
 function startScan(trace) {
   clearTimeout(scanTimer);
   const needle = trace ?? filter.value.trim().toLowerCase();
-  scanState = needle && !directory ? {needle,exact:trace != null,hits:new WeakMap(),seen:new WeakSet(),queue:[],running:0,missed:0} : null;
+  scanState = needle && !directory ? {needle,exact:trace != null,hits:new WeakMap(),shown:new WeakSet(),seen:new WeakSet(),queue:[],running:0,missed:0,unprocessed:0} : null;
   for (const node of [requestBody,responseBody]) highlightValues(node);
-  if (scanState) scanTimer = setTimeout(queueScan,120);
+  if (scanState) {
+    list.scrollTop = 0;
+    scanTimer = setTimeout(queueScan,100);
+  }
   render();
 }
 function queueScan() {
@@ -301,19 +317,76 @@ async function scanEntry(state,item) {
   const hits = exact ? locationHits(req,needle) : [];
   if (!exact) {
     const contains = value=>String(value).toLowerCase().includes(needle);
-    if (contains(req.url) || contains(requestPayload(req)) || contains(req.postData?.text || "") ||
-        [...new URL(req.url).searchParams.values()].some(contains)) hits.push("请求");
-    if ((req.headers || []).some(h=>contains(h.name+" "+h.value))) hits.push("请求头");
-    if ((item.response.headers || []).some(h=>contains(h.name+" "+h.value))) hits.push("响应头");
+    const params = [...new URL(req.url).searchParams];
+    const query = params.find(([name,value])=>contains(name)||contains(value));
+    if (query) hits.push("参数 "+query[0]);
+    else if (contains(req.url) && !contains(new URL(req.url).pathname)) hits.push("网址");
+    if (req.postData) {
+      const payload = requestPayload(req);
+      const key = matchedField(payload,needle);
+      if (key || contains(payload) || contains(req.postData.text || "")) hits.push(key ? "请求 "+key : "请求");
+    }
+    for (const [title,headers] of [["请求头",req.headers],["响应头",item.response.headers]]) {
+      const header = headers?.find(h=>contains(h.name+" "+h.value));
+      if (header) hits.push(title+" "+header.name);
+    }
   }
   state.hits.set(item,hits);
   const raw = await responseRaw(item);
   if (state !== scanState) return;
-  if (raw == null) { state.missed++; return; }
-  if (exact) for (const path of findValues(raw,needle)) hits.push("响应 "+path);
-  else if (raw.toLowerCase().includes(needle)) hits.push("响应");
+  if (raw == null) state.missed++;
+  function addBody(text,label) {
+    if (!text) return;
+    if (exact) {
+      for (const path of findValues(text,needle)) hits.push(label+" "+path);
+    } else {
+      const key = matchedField(text,needle);
+      if (key || text.toLowerCase().includes(needle)) hits.push(key ? label+" "+key : label);
+    }
+  }
+  addBody(raw,"响应");
+  // 逐条匹配项目，不能复用当前选中行的项目或详情 DOM。
+  const id = PROJECTS[matchesFor(item).project]?.transformId;
+  if (!id || !req.postData?.text) return;
+  let decoded;
+  try {
+    decoded = await packetTransforms.read(item,id,raw ?? "");
+  } catch {
+    if (state !== scanState) return;
+    state.unprocessed++;
+    // 响应无法处理时仍尝试查找请求参数。
+    if (raw) decoded = await packetTransforms.read(item,id,"").catch(()=>null);
+  }
+  if (state !== scanState || !decoded) return;
+  addBody(decoded.request,"处理后请求");
+  addBody(decoded.response,"处理后响应");
 }
+function decorateResults(ordered) {
+  const state = scanState;
+  if (!state || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let n = 0;
+  for (const button of ordered) {
+    if (state.shown.has(button)) continue;
+    state.shown.add(button);
+    if (n++ >= 12) continue;
+    button.animate([{opacity:.65,transform:"translateY(3px)"},{opacity:1,transform:"none"}],
+      {duration:190,delay:n*12,easing:"ease-out"});
+  }
+}
+function moveResult(delta) {
+  if (!scanState || directory || baseline) return;
+  const found = entries.filter(item=>buttons.get(item)?.parentNode === list);
+  if (!found.length) return;
+  const i = found.indexOf(selected);
+  const next = found[i<0 ? (delta>0 ? 0 : found.length-1) : (i+delta+found.length)%found.length];
+  select(next);
+  buttons.get(next).scrollIntoView({block:"nearest"});
+}
+const hitNav = stateBar.querySelector(".hit-nav");
+hitNav.firstElementChild.onclick = ()=>moveResult(-1);
+hitNav.lastElementChild.onclick = ()=>moveResult(1);
 function updateStateBar(count) {
+  hitNav.hidden = count<2 || Boolean(baseline);
   const hints = [];
   compareBar.hidden = !baseline;
   if (baseline) {
@@ -323,10 +396,11 @@ function updateStateBar(count) {
   if (scanState && !directory) {
     const busy = scanState.running || scanState.queue.length || entries.some(e=>!scanState.seen.has(e));
     hints.push((scanState.exact ? "追踪" : "命中")+" "+count+" 条"+(busy?" · 搜索中…":"")+
-      (scanState.missed ? " · "+scanState.missed+" 条响应不可读":""));
+      (scanState.missed ? " · "+scanState.missed+" 条响应不可读":"")+
+      (scanState.unprocessed ? " · "+scanState.unprocessed+" 条处理不完整":""));
   }
   stateBar.hidden = !hints.length;
-  stateBar.firstElementChild.textContent = hints.join(" ｜ ");
+  stateBar.firstElementChild.title = stateBar.firstElementChild.textContent = hints.join(" ｜ ");
 }
 stateBar.lastElementChild.onclick = ()=>{
   filter.value = "";

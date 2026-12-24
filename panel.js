@@ -41,7 +41,10 @@ function markFailed(entry, reason) {
 async function inspectResponse(entry, project, generation = inspected) {
   const content = await readBody(entry);
   if (!content || !entries.includes(entry)) return;
-  let body = parseJson(responseText(content.text, content.encoding));
+  const raw = responseText(content.text,content.encoding);
+  const id = PROJECTS[project]?.transformId;
+  const decoded = id ? await packetTransforms.read(entry,id,raw) : null;
+  const body = parseJson(decoded?.response ?? raw);
   if (generation !== inspected) return;
   const error = businessError(project, body);
   if (error) markFailed(entry, "业务失败 · " + error);
@@ -77,7 +80,49 @@ function drainChecks() {
   }
 }
 
+const originalView = document.querySelector("#view-original");
+const editRequest = document.querySelector("#edit-request");
+function resetTransform() {
+  originalView.hidden = true;
+  originalView.onclick = null;
+  editRequest.disabled = false;
+  editRequest.title = "";
+}
+async function transformSelection(entry,raw,currentRevision) {
+  const id = PROJECTS[matchesFor(entry).project]?.transformId;
+  if (!id) return;
+  editRequest.disabled = true;
+  editRequest.title = "处理后的报文仅供查看";
+  decodeStatus.textContent = "本机处理中…";
+  try {
+    const decoded = await packetTransforms.read(entry,id,raw);
+    if (currentRevision !== revision) return;
+    if (!decoded) {
+      resetTransform();
+      decodeStatus.textContent = "";
+      return;
+    }
+    let original = false;
+    function draw() {
+      if (currentRevision !== revision) return;
+      const request = original ? requestPayload(entry.request) : decoded.request;
+      const response = original ? raw : decoded.response ?? raw;
+      for (const [node,text] of [[requestBody,request],[responseBody,response]]) {
+        display(node,text,parseJson(text));
+        highlightValues(node);
+      }
+      originalView.hidden = false;
+      originalView.textContent = original ? "查看处理结果" : "查看原文";
+      decodeStatus.textContent = original ? "原始报文" : decoded.response == null ? "请求已处理" : "本机已处理";
+    }
+    originalView.onclick = ()=>{original = !original;draw();};
+    draw();
+  } catch {
+    if (currentRevision === revision) decodeStatus.textContent = "处理失败，显示原文。请检查本机规则";
+  }
+}
 function select(entry) {
+  resetTransform();
   if (selected !== entry && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     document.querySelector(".payloads").animate(
       [{opacity:.72, transform:"translateY(3px)"},{opacity:1, transform:"none"}],
@@ -85,6 +130,10 @@ function select(entry) {
   }
   selected = entry;
   const currentRevision = ++revision;
+  if (PROJECTS[matchesFor(entry).project]?.transformId && entry.request.postData) {
+    editRequest.disabled = true;
+    editRequest.title = "等待本机报文检查";
+  }
   // 保留第一次单击的 DOM 节点，否则浏览器无法在同一按钮上派发双击事件。
   list.querySelector('[aria-current]')?.removeAttribute('aria-current');
   buttons.get(entry)?.setAttribute('aria-current', 'true');
@@ -130,6 +179,7 @@ async function loadSelected(entry, currentRevision) {
   display(responseBody, raw, parseJson(raw));
   highlightValues(responseBody);
   decodeStatus.textContent = "";
+  await transformSelection(entry,raw,currentRevision);
   if (currentRevision === revision && entry.response.status >= 200 && entry.response.status < 300) {
     const error = businessError(matchesFor(entry).project, parseJson(responseBody.textContent));
     if (error) markFailed(entry, "业务失败 · " + error);
@@ -187,6 +237,10 @@ function listButton(item, label, hint, onDoubleClick) {
         else compareEntries(baseline,item);
         return;
       }
+      if (selected === item) {
+        clearSelection();
+        return;
+      }
       select(item);
       copyValue(new URL(item.request.url).pathname, "已复制接口路径");
     };
@@ -198,15 +252,31 @@ function listButton(item, label, hint, onDoubleClick) {
     const mark = book.get(endpoint(item.request));
     const duplicate = duplicates.get(item)?.count || 0;
     const hits = scanState?.hits.get(item);
-    info.textContent = (mark?.star ? "★ " : "") + label;
-    const notes = [mark?.note, duplicate > 1 ? "疑似重复 ×"+duplicate : "",hits?.slice(0,3).join(" · ")].filter(Boolean);
-    if (notes.length) info.append(element("small",notes.join(" · "),"request-notes"));
-    if (scanState?.exact && hits?.length) {
-      info.prepend(new Date(item.startedDateTime).toLocaleTimeString("zh-CN",{hour12:false})+" ");
+    const needle = scanState && !scanState.exact ? scanState.needle : "";
+    button.classList.toggle("query-match",Boolean(scanState));
+    appendMarked(info,(mark?.star ? "★ " : "") + label,needle);
+    const notes = [mark?.note, duplicate > 1 ? "疑似重复 ×"+duplicate : ""].filter(Boolean);
+    if (hits?.length) {
+      const sources = element("small",null,"match-sources");
+      for (const source of hits.slice(0,3)) {
+        const chip = element("span");
+        appendMarked(chip,source,needle);
+        sources.append(chip);
+      }
+      if (hits.length>3) sources.append("+"+(hits.length-3));
+      info.append(sources);
       hint += "\n"+hits.join("\n");
     }
+    if (notes.length) {
+      const note = element("small",null,"request-notes");
+      appendMarked(note,notes.join(" · "),needle);
+      info.append(note);
+    }
+    if (scanState?.exact && hits?.length) {
+      info.prepend(new Date(item.startedDateTime).toLocaleTimeString("zh-CN",{hour12:false})+" ");
+    }
     if (duplicate > 1) hint += "\n1 秒内方法、地址和请求体相同";
-    hint += "\n右键收藏、备注或对比";
+    hint += "\n再次点击取消选中 · 右键收藏、备注或对比";
     button.classList.toggle("baseline",baseline === item);
     if (baseline) hint = (baseline === item ? "点击取消对比" : "点击与基准对比")+"\n"+hint;
     const duration = document.createElement("span");
@@ -279,11 +349,22 @@ function render() {
     fragment.append(directory && !lookup ? (port ? "等待本机接口索引…" : setupHint) : "暂无匹配记录");
   }
   list.replaceChildren(fragment);
+  decorateResults(ordered);
   updateStateBar(count);
 }
 
 filter.addEventListener("input", ()=>startScan());
+filter.addEventListener("keydown",event=>{
+  if (!scanState || event.isComposing || !["ArrowUp","ArrowDown","Enter"].includes(event.key)) return;
+  event.preventDefault();
+  moveResult(event.key === "ArrowUp" || event.shiftKey ? -1 : 1);
+});
+list.addEventListener("click",event=>{
+  if (event.target === list && selected) clearSelection();
+});
 function clearSelection() {
+  buttons.get(selected)?.removeAttribute("aria-current");
+  resetTransform();
   ++revision;
   selected = undefined;
   showDetails();
@@ -308,10 +389,11 @@ function receiveApiRequests(batch) {
   for (const old of appendByStartTime(entries, batch)) pendingChecks.delete(old);
   duplicates = duplicateCounts(entries);
   if (baseline && !entries.includes(baseline)) baseline = null;
+  if (selected && !entries.includes(selected)) clearSelection();
   if (scanState) queueScan();
   checkFailures(batch);
   if (!directory || previousOwner !== activeProject()) render();
-  if (!directory && atBottom) list.scrollTop = list.scrollHeight;
+  if (!directory && !scanState && atBottom) list.scrollTop = list.scrollHeight;
 }
 
 const metadata = document.querySelector("#metadata");
@@ -411,35 +493,36 @@ const result = document.querySelector("#setup-result");
 const checkHost = document.querySelector("#check-host");
 let probeTimer;
 let setupSession = 0;
+let needsAccess = false;
+function showSetupMode(legacy) {
+  needsAccess = legacy;
+  setup.textContent = legacy ? "授权复用" : "安装助手";
+  setup.title = legacy ? "查看旧版连接器授权步骤" : "安装 IDEA 连接器";
+  document.querySelector("#setup-title").textContent = legacy ? "复用旧版 IDEA 连接器" : "安装 IDEA 连接器";
+  document.querySelector("#compat-hint").hidden = !legacy;
+  document.querySelector("#install-hint").hidden = legacy;
+}
+window.addEventListener("focus",()=>{
+  if (installer.open) probeHost();
+  else if (needsAccess && !rescan.disabled) scan();
+});
 
 async function probeHost() {
   if (!installer.open || checkHost.disabled) return;
   const session = setupSession;
   checkHost.disabled = true;
-  let reply;
-  try {
-    reply = await Promise.race([
-      chrome.runtime.sendNativeMessage("local.network_plusplus", {action:"ping"}),
-      new Promise(resolve => setTimeout(() => resolve({error:"连接器响应超时，请检查安装终端输出"}), 20000))
-    ]);
-  } catch (error) {
-    const detail = error.message || String(error);
-    let reason = "连接器通信异常";
-    if (/not found|not installed/i.test(detail)) reason = "Chrome 未找到连接器。请在当前用户下运行 setup 中的安装脚本";
-    else if (/forbidden|not allowed/i.test(detail)) reason = "请核对安装终端中的扩展 ID 与当前 ID " + chrome.runtime.id;
-    else if (/failed to start|exited|disconnected/i.test(detail)) reason = "连接器启动失败，请检查插件目录是否移动及脚本执行权限";
-    reply = {error:reason + " · " + detail};
-  }
+  const reply = await connectors.detect();
   if (session !== setupSession || !installer.open) return;
   checkHost.disabled = false;
-  if (!reply?.connected) {
-    result.textContent = reply?.error || "暂未连接，安装后自动重试";
+  if (!reply.host) {
+    showSetupMode(Boolean(reply.needsAccess));
+    result.textContent = reply.needsAccess ? "正在等待授权…" : reply.error;
     return;
   }
   clearInterval(probeTimer);
   installer.close();
   setup.hidden = true;
-  await restoreProjects();
+  if (!reply.legacy) await restoreProjects();
   scan();
 }
 
@@ -459,12 +542,13 @@ setup.onclick = async () => {
     return;
   }
   const mac = os === "mac";
+  showSetupMode(needsAccess);
   const script = mac ? "setup/install-mac.command" : "setup/install-windows.cmd";
   label.textContent = "已识别 " + (mac ? "macOS" : "Windows");
   document.querySelector("#setup-steps").hidden = false;
   document.querySelector("#copy-script code").textContent = script;
   document.querySelector("#copy-script").onclick = () => copyValue(script,"已复制安装脚本文件名");
-  document.querySelector("#setup-note").textContent = mac
+  document.querySelector("#setup-note").textContent = needsAccess ? "旧版仅用于源码定位。需要磁盘备份时请选择安装新版。" : mac
     ? "发布版使用 IDEA 自带的 Java。多窗口置前可另行授权 Network++ Focus.app。"
     : "发布版使用 IDEA 自带的 Java，按当前用户安装。";
   checkHost.disabled = false;
@@ -491,7 +575,7 @@ function missingRoute(project) {
 }
 function openEntry(entry) {
   if (selected !== entry) select(entry);
-  if (!port) { ideaStatus.textContent = setupHint; return; }
+  if (!port) { ideaStatus.textContent = needsAccess ? "点击「授权复用」查看步骤" : setupHint; return; }
   const {matches,project} = matchesFor(entry);
   if (matches.length === 1) openRoute(matches[0]);
   else if (lookup) ideaStatus.textContent = matches.length ? "匹配到多个位置，请在右侧选择" : missingRoute(project);
@@ -511,67 +595,90 @@ function showRoutes() {
   }
 }
 
+let scanGeneration = 0;
 function scan(manualScan = false) {
-  if (port) port.disconnect();
-  lookup = null;
+  const generation = ++scanGeneration;
+  const previous = port;
+  port = lookup = null;
+  previous?.disconnect();
   rows = [];
-  render();
+  projectIssues = {};
+  refreshSearch();
   showRoutes();
   rescan.disabled = true;
-  ideaStatus.textContent = "正在扫描接口…";
-  let connection;
-  try {
-    connection = port = chrome.runtime.connectNative("local.network_plusplus");
-  } catch {
-    port = null;
-    setup.hidden = false;
-    rescan.disabled = false;
-    ideaStatus.textContent = manualScan ? setupHint : "";
-    render();
-    return;
-  }
-  function disconnected(reason) {
-    if (port !== connection) return;
-    port = lookup = null;
+  ideaStatus.textContent = "正在检测连接器…";
+
+  function unavailable(message) {
     setup.hidden = false;
     rescan.disabled = false;
     rows = [];
-    ideaStatus.textContent = reason ?? "本机连接已断开，请重新扫描";
+    ideaStatus.textContent = message;
     render();
     showRoutes();
   }
-  connection.onMessage.addListener(msg => {
-    if (port !== connection) return;
-    if (msg.rows) rows.push(...msg.rows);
-    if (msg.ready) {
-      projectIssues = msg.issues || {};
-      setup.hidden = true;
-      const previous = selected && matchesFor(selected).project;
-      lookup = projectIndexes(rows);
-      failures = new WeakMap();
-      inspected = new WeakSet();
-      pendingChecks.clear();
-      checkFailures(entries);
-      rescan.disabled = false;
-      ideaStatus.textContent = msg.warning || "";
-      render();
-      showRoutes();
-      if (selected && previous !== matchesFor(selected).project) select(selected);
+
+  async function connect(primaryError) {
+    const target = await connectors.detect(primaryError !== undefined);
+    if (generation !== scanGeneration) return;
+    showSetupMode(Boolean(target.needsAccess));
+    if (!target.host) {
+      unavailable(target.needsAccess ? target.error : primaryError || (target.missing ? (manualScan ? setupHint : "") : target.error));
+      return;
     }
-    if (msg.opened) ideaStatus.textContent = msg.warning || "";
-    if (msg.error) {
-      if (lookup) ideaStatus.textContent = msg.error;
-      else { connection.disconnect(); disconnected(msg.error); }
+    let connection;
+    try {
+      connection = port = chrome.runtime.connectNative(target.host);
+    } catch (error) {
+      if (!target.legacy) return connect(error.message || "新版连接失败");
+      unavailable(error.message || "旧版连接失败");
+      return;
     }
-  });
-  connection.onDisconnect.addListener(() => {
-    const error = chrome.runtime.lastError;
-    // 仅查看网络请求无需注册连接器。首次未安装时，按需提示安装。
-    const missing = /not found|not installed/i.test(error?.message || "");
-    disconnected(missing ? (manualScan ? setupHint : "") : error?.message);
-  });
-  const projects = Object.values(PROJECTS).filter(p=>p.dir).map(({name,dir,scope,packageName})=>({name,dir,scope,packageName}));
-  connection.postMessage({action:"index",projects});
+    const status = target.legacy ? "已连接旧版 · 仅源码定位" : "";
+    ideaStatus.textContent = "正在扫描接口…";
+    const timer = setTimeout(()=>disconnected("扫描超时，请检查工程目录后重试"),90000);
+    function disconnected(reason) {
+      clearTimeout(timer);
+      if (generation !== scanGeneration || port !== connection) return;
+      const retry = !target.legacy && !lookup;
+      port = lookup = null;
+      rows = [];
+      connection.disconnect();
+      if (retry) connect(reason || "新版连接中断");
+      else unavailable(reason || "本机连接已断开，请重新扫描");
+    }
+    connection.onMessage.addListener(msg => {
+      if (port !== connection) return;
+      if (msg.rows) rows.push(...msg.rows);
+      if (msg.ready) {
+        clearTimeout(timer);
+        projectIssues = msg.issues || {};
+        setup.hidden = true;
+        const previous = selected && matchesFor(selected).project;
+        lookup = projectIndexes(rows);
+        failures = new WeakMap();
+        inspected = new WeakSet();
+        pendingChecks.clear();
+        checkFailures(entries);
+        rescan.disabled = false;
+        ideaStatus.textContent = msg.warning || status;
+        refreshSearch();
+        showRoutes();
+        if (selected && previous !== matchesFor(selected).project) select(selected);
+      }
+      if (msg.opened) ideaStatus.textContent = msg.warning || status;
+      if (msg.error) {
+        if (lookup) ideaStatus.textContent = msg.error;
+        else disconnected(msg.error);
+      }
+    });
+    connection.onDisconnect.addListener(() => {
+      disconnected(chrome.runtime.lastError?.message);
+    });
+    const projects = Object.values(PROJECTS).filter(p=>p.dir).map(({name,dir,scope,packageName})=>({name,dir,scope,packageName}));
+    try { connection.postMessage({action:"index",projects}); }
+    catch (error) { disconnected(error.message); }
+  }
+  return connect();
 }
 function applyProjects(items) {
   PROJECTS = compileProjects(items);

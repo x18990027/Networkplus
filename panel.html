@@ -24,7 +24,7 @@
     <div id="compare-state" hidden>
       <span role="status"></span><button title="取消对比 (Esc)">取消对比</button>
     </div>
-    <div id="search-state" hidden><span role="status"></span><button aria-label="退出筛选">清除筛选</button></div>
+    <div id="search-state" hidden><span role="status"></span><div class="hit-nav"><button aria-label="上一条匹配" title="上一条 (↑)">↑</button><button aria-label="下一条匹配" title="下一条 (↓)">↓</button></div><button aria-label="退出筛选">清除筛选</button></div>
     <div id="requests" aria-label="请求列表"></div>
   </aside>
   <section>
@@ -33,6 +33,7 @@
       <div class="request-tools">
         <div id="routes"></div>
         <div id="field-tabs"></div>
+        <button id="view-original" hidden>查看原文</button>
         <button id="edit-request">编辑并重发</button>
         <button id="actions" title="收藏、备注与对比" aria-label="请求操作">•••</button>
       </div>
@@ -75,7 +76,8 @@
   <div class="config-bar"><strong id="setup-title">安装 IDEA 连接器</strong><button id="setup-close" aria-label="关闭">×</button></div>
   <p id="setup-platform"></p>
   <div id="setup-steps">
-    <p>在插件目录的 setup 文件夹中双击对应安装脚本。请使用 Releases 中对应系统的安装包，只需运行一次。</p>
+    <p id="install-hint">在插件目录的 setup 文件夹中双击下方脚本。</p>
+    <p id="compat-hint" hidden>双击下方脚本，在系统提示中确认复用旧连接器。完成后自动连接，无需卸载旧版。</p>
     <button id="copy-script" title="复制文件名"><code></code><span>复制文件名</span></button>
     <p id="setup-note"></p>
     <div class="config-bar"><button id="extension-page">查看扩展位置</button><button id="check-host">检测连接</button></div>
@@ -142,6 +144,8 @@
   </fieldset>
   </details>
 </template>
+<script src="transforms.js"></script>
+<script src="connectors.js"></script>
 <script src="settings.js"></script>
 <div id="action-menu" popover></div>
 <dialog closedby="any" id="inspector">

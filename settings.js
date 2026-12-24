@@ -57,7 +57,7 @@ function validSnapshot(value) {
 async function nativeSettings(message) {
   if (!chrome.runtime.sendNativeMessage) return null;
   try {
-    return await chrome.runtime.sendNativeMessage("local.network_plusplus",message);
+    return await chrome.runtime.sendNativeMessage(connectors.primary,message);
   } catch {
     return null;
   }
@@ -161,6 +161,17 @@ function addProject(item = {}) {
     if (input.type === "checkbox") input.checked = input.name === "enabled" ? item.enabled !== false : Boolean(item[input.name]);
     else input.value = item[input.name] || "";
   }
+  if (item.transformId) {
+    const label = document.createElement("label");
+    const keep = document.createElement("input");
+    keep.type = "checkbox";
+    keep.checked = true;
+    keep.name = "transformId";
+    keep.value = item.transformId;
+    label.append(keep,"保留本机报文规则");
+    card.querySelector("fieldset").append(label);
+    keep.onchange = ()=>updateTitle();
+  }
   const name = card.querySelector("[name=name]");
   const title = card.querySelector("summary span");
   const enabled = card.querySelector("[name=enabled]");
@@ -187,6 +198,7 @@ function addProject(item = {}) {
   };
   function updateTitle() {
     title.textContent = name.value.trim() || "新项目";
+    if (card.querySelector("[name=transformId]:checked")) title.textContent += " · 报文处理";
     title.title = title.textContent;
     grip.setAttribute("aria-label", "上下移动 " + title.textContent);
     enabled.setAttribute("aria-label", "启用 " + title.textContent);
@@ -235,10 +247,10 @@ document.querySelector("#add-project").onclick = () => {
 };
 function draftProjects() {
   return Array.from(projectList.children, card => Object.fromEntries(
-    Array.from(card.querySelectorAll("input"), input =>
-      [input.name, input.type === "checkbox" ? input.checked : input.value.trim()])));
+    Array.from(card.querySelectorAll("input:not([name=transformId]),[name=transformId]:checked"), input =>
+      [input.name, input.type === "checkbox" && input.name !== "transformId" ? input.checked : input.value.trim()])));
 }
-document.querySelector("#config-form").onsubmit = event => {
+document.querySelector("#config-form").onsubmit = async event => {
   event.preventDefault();
   if (incoming) {
     configError.textContent = "请先合并到列表或取消导入";
@@ -249,8 +261,23 @@ document.querySelector("#config-form").onsubmit = event => {
     const savePreset = event.submitter?.id === "save-preset";
     const snapshot = {items:validateConfig(items),savedAt:Date.now(),preset:savePreset ? items : readPreset()};
     if (savePreset && readPreset() && !window.confirm("用当前所有项目替换已保存的个人预设？")) return;
+    let previousItems = [];
+    try { previousItems = readProjects(); } catch { /* 可以用新配置修复损坏的旧数据 */ }
+    const previous = previousItems.concat(readPreset() || []).map(p=>p.transformId).filter(Boolean);
+    const kept = items.concat(snapshot.preset || []).map(p=>p.transformId).filter(Boolean);
+    if (kept.length) {
+      const revision = importRevision;
+      projectList.inert = true;
+      try { await packetTransforms.commit(items); } finally { projectList.inert = false; }
+      if (!configDialog.open || revision !== importRevision) {
+        await packetTransforms.discard(kept.filter(id=>!previous.includes(id)));
+        return;
+      }
+    }
     mirrorSnapshot(snapshot);
     saveCopies(snapshot);
+    const removed = previous.filter(id=>!kept.includes(id));
+    if (removed.length) packetTransforms.discard(removed).catch(()=>{backupLabel.textContent="本机规则清理失败";});
   } catch (error) {
     const invalid = projectList.children[error.cardIndex];
     if (invalid) {
@@ -318,7 +345,10 @@ function dismissImport() {
   document.querySelector("#import-names").replaceChildren();
   configError.textContent = "";
 }
-configDialog.addEventListener("close",dismissImport);
+configDialog.addEventListener("close",()=>{
+  dismissImport();
+  packetTransforms.clear();
+});
 document.querySelector("#drop-import").onclick = dismissImport;
 document.querySelector("#import-projects").onclick = ()=>projectFile.click();
 projectFile.onchange = async ()=>{
@@ -332,13 +362,19 @@ projectFile.onchange = async ()=>{
     const text = await file.text();
     if (!configDialog.open || revision !== importRevision) return;
     const rows = parseProjectFile(text);
+    const source = JSON.parse(text.replace(/^\uFEFF/,""));
+    const records = Array.isArray(source) ? source : source.items ?? source.projects;
+    for (const [i,row] of records.entries()) {
+      if (row.transform != null) rows[i].transformId = await packetTransforms.prepare(row.transform);
+      if (!configDialog.open || revision !== importRevision) return;
+    }
     const names = new Set(draftProjects().map(item=>item.name));
     const conflicts = rows.filter(item=>names.has(item.name)).length;
     preview.querySelector("strong").textContent = "新增 "+(rows.length-conflicts)+" 个 · 同名 "+conflicts+" 个";
     const list = document.querySelector("#import-names");
     for (const item of rows) {
       const line = document.createElement("div");
-      line.textContent = (names.has(item.name) ? "同名 · " : "") + [item.name,item.dir,item.hosts,item.ports,item.prefixes].filter(Boolean).join(" · ");
+      line.textContent = (names.has(item.name) ? "同名 · " : "") + [item.name,item.transformId ? "报文规则（仅本机）" : "",item.dir,item.hosts,item.ports,item.prefixes].filter(Boolean).join(" · ");
       list.append(line);
     }
     incoming = rows;
@@ -357,7 +393,7 @@ document.querySelector("#merge-projects").onclick = ()=>{
 document.querySelector("#export-projects").onclick = ()=>{
   try {
     if (incoming) throw Error("请先合并到列表或取消导入");
-    const items = validateConfig(draftProjects());
+    const items = validateConfig(draftProjects()).map(({transformId,...item})=>item);
     if (!items.length) throw Error("当前没有可导出的项目");
     const data = new Blob([JSON.stringify({items,savedAt:Date.now()},null,2)],{type:"application/json"});
     if (data.size > 524288) throw Error("配置超过 512 KB，请减少项目后再导出");

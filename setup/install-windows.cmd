@@ -3,6 +3,28 @@
 :start
 setlocal
 cd /d "%~dp0"
+reg query "HKCU\Software\Google\Chrome\NativeMessagingHosts\local.network_plus" /ve >nul 2>&1
+if errorlevel 1 goto install
+reg query "HKCU\Software\Google\Chrome\NativeMessagingHosts\local.network_plusplus" /ve >nul 2>&1
+if not errorlevel 1 goto install
+set PYTHONUTF8=1
+where py >nul 2>&1
+if errorlevel 1 (
+  where python >nul 2>&1 || goto install
+  python "compat-mac.command" --offer
+) else (
+  py -3 "compat-mac.command" --offer
+)
+if "%errorlevel%"=="0" exit /b 0
+if "%errorlevel%"=="10" goto install
+pause
+exit /b 1
+:install
+if exist "..\native\networkpp.exe" (
+  "..\native\networkpp.exe" --install
+  pause
+  exit /b
+)
 where py >nul 2>&1
 if errorlevel 1 (
   python -x "%~f0"

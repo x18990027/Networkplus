@@ -36,3 +36,9 @@ test("timestamps, embedded JSON and URL values",()=>{
   assert.equal(api.recognizeValue("%E4%B8%AD")[1],"中");
   assert.equal(api.recognizeValue("%ab"),undefined);
 });
+test("field hints find nested, case-insensitive and escaped keys without exposing values",()=>{
+  assert.equal(api.matchedField('{"x":[{"orderID":"sensitive"}]}',"orderid"),"orderID");
+  assert.equal(api.matchedField('{"x":"orderId"}',"orderid"),"");
+  assert.equal(api.matchedField('{"\\u0069d":1}',"id"),"id");
+  assert.equal(api.matchedField('{"x":"[a]"}',"[a]"),"");
+});

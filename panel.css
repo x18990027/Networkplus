@@ -424,3 +424,28 @@ aside:has(#compare-state:not([hidden])) #requests,aside:has(#search-state:not([h
 #import-preview label { margin-right:auto; }
 #import-preview small { display:block; margin-top:6px; }
 #project-list[inert] { opacity:.55; }
+
+/* 搜索命中和当前选中是两个独立状态。 */
+:root { --hit:light-dark(#ffe299,#73530c); --hit-text:light-dark(#583708,#fff1bd); }
+#requests button.query-match:not(.failed):not([aria-current]) {
+  background:color-mix(in srgb,var(--hit) 20%,transparent);
+  box-shadow:inset 2px 0 color-mix(in srgb,#efab31 76%,transparent);
+}
+#requests button.query-match:not(.failed):not([aria-current]):hover {
+  background:color-mix(in srgb,var(--hit) 36%,transparent);
+}
+#requests button.query-match[aria-current] { outline:1px solid var(--accent); outline-offset:-1px; }
+.match-sources { display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-top:4px; font:11px system-ui; }
+.match-sources span {
+  max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  padding:2px 5px; border-radius:6px; color:inherit; background:color-mix(in srgb,var(--base) 75%,transparent);
+}
+#requests mark,.copy-value.value-hit {
+  background:var(--hit); color:var(--hit-text); border-radius:4px;
+  box-shadow:0 0 0 1px #d58d2526; font-weight:600;
+}
+.copy-value.value-hit { animation:hit-in .26s ease-out; }
+@keyframes hit-in { from { box-shadow:0 0 0 4px #f3b63655; } }
+.hit-nav:not([hidden]) { display:flex; flex:none; margin-left:auto; gap:3px; }
+#search-state .hit-nav button { padding:2px 6px; }
+#search-state .hit-nav:not([hidden])+button { margin-left:0; }
